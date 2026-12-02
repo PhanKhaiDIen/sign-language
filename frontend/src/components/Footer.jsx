@@ -1,4 +1,4 @@
-
+import { Link } from 'react-router-dom';
 import { Mail, Phone, Info } from 'lucide-react';
 import '../assets/styles/Footer.css';
 
@@ -38,9 +38,9 @@ export default function Footer() {
                 </div>
                 <div className="sub-menu">
                   <ul className="menu">
-                    <li className="menu-item"><a href="#learn">Học bảng chữ cái</a></li>
-                    <li className="menu-item"><a href="#practice">Luyện tập (Practice)</a></li>
-                    <li className="menu-item"><a href="#quiz">Kiểm tra (Quiz)</a></li>
+                    <li className="menu-item"><Link to="/guide">Học bảng chữ cái</Link></li>
+                    <li className="menu-item"><Link to="/practice">Luyện tập (Practice)</Link></li>
+                    <li className="menu-item"><Link to="/progress">Tiến độ (Progress)</Link></li>
                   </ul>
                 </div>
               </div>
@@ -52,7 +52,7 @@ export default function Footer() {
                 <div className="sub-menu">
                   <ul className="menu">
                     <li className="menu-item"><a href="https://github.com/PhanKhaiDIen" target="_blank" rel="noopener noreferrer">Mã nguồn (GitHub)</a></li>
-                    <li className="menu-item"><a href="#about">Về dự án này</a></li>
+                    <li className="menu-item"><Link to="/">Về dự án này</Link></li>
                   </ul>
                 </div>
               </div>
@@ -94,9 +94,9 @@ export default function Footer() {
                     </svg>
                   </a>
                   {/* Icon Info từ Lucide */}
-                  <a className="social-item" href="#about" title="About">
+                  <Link className="social-item" to="/guide" title="Hướng dẫn">
                     <Info size={20} />
-                  </a>
+                  </Link>
                 </div>
               </div>
 

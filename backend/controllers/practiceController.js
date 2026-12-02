@@ -4,8 +4,17 @@ const createPracticeResult = async (req, res) => {
   const userId = req.user.userId;
   const { targetLabel, predictedLabel, isCorrect, distance } = req.body;
 
-  if (!targetLabel || !predictedLabel || typeof isCorrect !== 'boolean') {
+  if (
+    typeof targetLabel !== 'string' || !targetLabel ||
+    typeof predictedLabel !== 'string' || !predictedLabel ||
+    typeof isCorrect !== 'boolean' ||
+    (distance != null && !Number.isFinite(distance))
+  ) {
     return res.status(400).json({ message: 'Dữ liệu luyện tập không hợp lệ' });
+  }
+  // Không tin isCorrect từ client: tự tính lại từ 2 nhãn
+  if (isCorrect !== (targetLabel === predictedLabel)) {
+    return res.status(400).json({ message: 'isCorrect không khớp với targetLabel/predictedLabel' });
   }
 
   try {
