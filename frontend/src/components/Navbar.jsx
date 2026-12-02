@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { USE_MOCK } from '../services/api';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -66,6 +67,22 @@ export default function Navbar() {
           }}>
             Fingerspelling
           </span>
+          {USE_MOCK && (
+            <span
+              title="Đang chạy chế độ mock: dữ liệu lưu trong localStorage, không gọi backend"
+              style={{
+                padding: '2px 8px',
+                borderRadius: 999,
+                fontSize: 10,
+                fontWeight: 800,
+                letterSpacing: 0.5,
+                color: '#0a0a0d',
+                background: '#fbbf24',
+              }}
+            >
+              MOCK
+            </span>
+          )}
         </Link>
 
         {/* Nav links */}
