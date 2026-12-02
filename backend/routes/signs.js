@@ -7,13 +7,13 @@ const {
     updateSign,
     deleteSign
 } = require('../controllers/signsController');
-const verifyToken = require('../middleware/auth');
+const { verifyToken, requireAdmin } = require('../middleware/auth');
 
 router.get('/', getAllSigns);
 router.get('/:id', getSignById);
 
-router.post('/', verifyToken, createSign);
-router.put('/:id', verifyToken, updateSign);
-router.delete('/:id', verifyToken, deleteSign);
+router.post('/', verifyToken, requireAdmin, createSign);
+router.put('/:id', verifyToken, requireAdmin, updateSign);
+router.delete('/:id', verifyToken, requireAdmin, deleteSign);
 
 module.exports = router;

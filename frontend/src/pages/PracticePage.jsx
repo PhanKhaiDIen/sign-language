@@ -3,67 +3,11 @@ import { CheckCircle2, Layers, RefreshCw, RotateCcw, Shuffle, SkipForward, Targe
 import { useHandTracking } from '../hooks/useHandTracking';
 import { fetchTrainingSamples, savePracticeResult } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { drawHands, extractFeatures, knnPredict, LETTERS } from '../utils/handFeatures';
 import '../assets/styles/PracticePage.css';
 
-const K = 4;
-const DIST_THRESHOLD = 0.35;
-const CONFIRM_FRAMES = 28;
+const CONFIRM_FRAMES = 28;   // ~1 giây ở 30fps
 const NEXT_DELAY_MS = 700;
-const DEFAULT_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const CONTROL_LABELS = new Set(['space', 'delete', 'idle']);
-
-// ... (Giữ nguyên các hàm extractFeatures, euclidean, knnPredict, getRandomLetter như cũ của bạn)
-function extractFeatures(results) {
-  const empty = new Array(63).fill(0);
-  let leftFeat = empty;
-  let rightFeat = empty;
-
-  results.multiHandLandmarks?.forEach((lm, i) => {
-    const handedness = results.multiHandedness[i].label;
-    const wrist = lm[0];
-    const norm = lm.flatMap(p => [p.x - wrist.x, p.y - wrist.y, p.z - wrist.z]);
-    if (handedness === 'Left') rightFeat = norm;
-    else leftFeat = norm;
-  });
-
-  return [...leftFeat, ...rightFeat];
-}
-
-function euclidean(a, b) {
-  let sum = 0;
-  for (let i = 0; i < a.length; i++) {
-    const d = a[i] - b[i];
-    sum += d * d;
-  }
-  return Math.sqrt(sum);
-}
-
-function knnPredict(features, dataset, k = K) {
-  if (features.every(v => v === 0)) return { label: null, distance: Infinity };
-
-  const distances = dataset.map(sample => ({
-    label: sample.label,
-    dist: euclidean(features, sample.features),
-  }));
-  distances.sort((a, b) => a.dist - b.dist);
-
-  const nearest = distances.slice(0, k);
-  const votes = {};
-  nearest.forEach(n => {
-    votes[n.label] = (votes[n.label] || 0) + 1;
-  });
-
-  let bestLabel = null;
-  let bestVotes = -1;
-  Object.entries(votes).forEach(([label, count]) => {
-    if (count > bestVotes) {
-      bestVotes = count;
-      bestLabel = label;
-    }
-  });
-
-  return { label: bestLabel, distance: nearest[0].dist };
-}
 
 function getRandomLetter(letters, currentLetter) {
   if (letters.length <= 1) return letters[0] || 'A';
@@ -80,10 +24,13 @@ export default function PracticePage() {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const datasetRef = useRef(null);
-  const targetRef = useRef(null);
+  const targetRef = useRef('A');
   const stableLabelRef = useRef(null);
   const stableCountRef = useRef(0);
-  const lockedRef = useRef(false);
+  const lockedRef = useRef(false);        // đang hiện kết quả, tạm dừng nhận diện
+  const blockedLabelRef = useRef(null);   // nhãn vừa chấm, phải đổi tư thế mới chấm lại
+  const distanceRef = useRef(null);
+  const timerRef = useRef(null);
 
   const [dataset, setDataset] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -101,21 +48,28 @@ export default function PracticePage() {
       .catch(err => setLoadError(err.message));
   }, []);
 
+  // Chỉ luyện những chữ cái thực sự có mẫu trong dataset
   const practiceLetters = useMemo(() => {
     const labels = [...new Set((dataset || []).map(sample => sample.label))]
-      .filter(label => !CONTROL_LABELS.has(label))
-      .filter(label => DEFAULT_LETTERS.includes(label));
-
-    return labels.length > 0 ? labels.sort() : DEFAULT_LETTERS;
+      .filter(label => LETTERS.includes(label));
+    return labels.length > 0 ? labels.sort() : LETTERS;
   }, [dataset]);
 
   useEffect(() => {
     datasetRef.current = dataset;
   }, [dataset]);
 
+  // Khi dataset tải xong, đảm bảo chữ mục tiêu nằm trong danh sách có mẫu
   useEffect(() => {
-    targetRef.current = target;
-  }, [target]);
+    if (!practiceLetters.includes(targetRef.current)) {
+      const first = practiceLetters[0];
+      targetRef.current = first;
+      setTarget(first);
+    }
+  }, [practiceLetters]);
+
+  // Dọn timer khi rời trang
+  useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const resetLockState = useCallback(() => {
     stableLabelRef.current = null;
@@ -124,24 +78,38 @@ export default function PracticePage() {
     setProgress(0);
   }, []);
 
-  const nextTarget = useCallback(() => {
-    setTarget(current => getRandomLetter(practiceLetters, current));
+  const changeTarget = useCallback((letter) => {
+    clearTimeout(timerRef.current);
+    targetRef.current = letter;
+    setTarget(letter);
     setFeedback('ready');
     resetLockState();
-  }, [practiceLetters, resetLockState]);
+  }, [resetLockState]);
+
+  // Chữ ngẫu nhiên (dùng khi làm đúng và nút "Đảo ngẫu nhiên")
+  const nextTarget = useCallback(() => {
+    changeTarget(getRandomLetter(practiceLetters, targetRef.current));
+  }, [changeTarget, practiceLetters]);
+
+  // Chữ kế tiếp theo thứ tự bảng chữ cái
+  function sequentialTarget() {
+    const i = practiceLetters.indexOf(targetRef.current);
+    changeTarget(practiceLetters[(i + 1) % practiceLetters.length]);
+  }
 
   function resetPractice() {
     setStats({ correct: 0, attempts: 0, streak: 0 });
-    setFeedback('ready');
-    resetLockState();
+    setSaveStatus('');
+    changeTarget(targetRef.current);
   }
 
   const commitAttempt = useCallback((label) => {
     if (lockedRef.current) return;
     lockedRef.current = true;
+    blockedLabelRef.current = label;
 
-    const isCorrect = label === targetRef.current;
     const targetLabel = targetRef.current;
+    const isCorrect = label === targetLabel;
     setStats(prev => ({
       correct: prev.correct + (isCorrect ? 1 : 0),
       attempts: prev.attempts + 1,
@@ -154,55 +122,42 @@ export default function PracticePage() {
       targetLabel,
       predictedLabel: label,
       isCorrect,
-      distance,
+      distance: distanceRef.current,
     }, token)
       .then(() => setSaveStatus('Đã lưu vào tiến độ'))
       .catch(err => setSaveStatus(`Chưa lưu được: ${err.message}`));
 
-    window.setTimeout(() => {
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
       if (isCorrect) {
         nextTarget();
       } else {
+        setFeedback('ready');
         resetLockState();
       }
     }, NEXT_DELAY_MS);
-  }, [distance, nextTarget, resetLockState, token]);
+  }, [nextTarget, resetLockState, token]);
 
   const onResults = useCallback((results) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width;
-    const H = canvas.height;
-
-    ctx.save();
-    ctx.clearRect(0, 0, W, H);
-    ctx.translate(W, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(results.image, 0, 0, W, H);
-    ctx.restore();
-
-    if (results.multiHandLandmarks?.length > 0) {
-      results.multiHandLandmarks.forEach((lm, i) => {
-        const flipped = lm.map(p => ({ ...p, x: 1 - p.x }));
-        const color = results.multiHandedness[i].label === 'Left' ? '#a78bfa' : '#38bdf8';
-        window.drawConnectors(ctx, flipped, window.HAND_CONNECTIONS, { color, lineWidth: 3 });
-        window.drawLandmarks(ctx, flipped, { color: '#ffffff', radius: 3 });
-      });
-    }
+    drawHands(canvas, results, { left: '#a78bfa', right: '#38bdf8' });
 
     const ds = datasetRef.current;
     if (!ds || ds.length === 0 || lockedRef.current) return;
 
-    const features = extractFeatures(results);
-    const { label, distance: dist } = knnPredict(features, ds);
-    const valid = label && dist <= DIST_THRESHOLD;
-
-    setPrediction(valid ? label : null);
+    const { label, distance: dist } = knnPredict(extractFeatures(results), ds);
+    distanceRef.current = dist;
+    setPrediction(label);
     setDistance(dist);
 
-    if (!valid) {
+    // Nhãn điều khiển (space/delete/idle) không tính là một lượt luyện
+    const scorable = label && LETTERS.includes(label);
+
+    if (!scorable || label !== blockedLabelRef.current) {
+      blockedLabelRef.current = null;
+    }
+    if (!scorable || label === blockedLabelRef.current) {
       stableLabelRef.current = null;
       stableCountRef.current = 0;
       setProgress(0);
@@ -272,7 +227,7 @@ export default function PracticePage() {
           
           <div className="camera-status-bar">
              {feedback === 'correct' && <><CheckCircle2 size={18} /> Chính xác! Chuẩn bị chữ tiếp theo...</>}
-             {feedback === 'wrong' && <><XCircle size={18} /> Sai rồi. Vui lòng thử lại.</>}
+             {feedback === 'wrong' && <><XCircle size={18} /> Sai rồi. Đổi tư thế và thử lại.</>}
              {feedback === 'ready' && <><Activity size={18} /> Đang chờ cử chỉ của bạn...</>}
           </div>
         </div>
@@ -295,7 +250,7 @@ export default function PracticePage() {
                 {prediction || '?'}
               </div>
               <div className="distance-badge">
-                Sai số: {distance !== null && distance !== Infinity ? distance.toFixed(3) : '--'}
+                Sai số: {distance != null ? distance.toFixed(3) : '--'}
               </div>
             </div>
           </div>
@@ -328,10 +283,10 @@ export default function PracticePage() {
 
           {/* Controls */}
           <div className="glass-panel controls-grid">
-            <button className="btn btn-primary" onClick={nextTarget}>
+            <button className="btn btn-primary" onClick={sequentialTarget}>
               <SkipForward size={18} /> Chuyển chữ
             </button>
-            <button className="btn btn-secondary" onClick={() => setTarget(getRandomLetter(practiceLetters, target))}>
+            <button className="btn btn-secondary" onClick={nextTarget}>
               <Shuffle size={18} /> Đảo ngẫu nhiên
             </button>
             <button className="btn btn-danger" onClick={resetPractice}>
