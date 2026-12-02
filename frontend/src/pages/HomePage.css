@@ -1,0 +1,103 @@
+.home { display: flex; flex-direction: column; gap: 72px; padding-top: 32px; }
+
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 40px;
+  min-height: min(640px, calc(100vh - 140px));
+}
+.home-copy h1 { font-size: clamp(40px, 5.4vw, 80px); max-width: 12ch; }
+.home-lead { margin-top: 20px; font-size: 18px; color: var(--on-ground-2); max-width: 52ch; }
+.home-cta { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px; }
+.home-cta .btn { min-height: 54px; padding: 0 26px; font-size: 16px; }
+
+/* Xấp thẻ 3D */
+.deck-stage {
+  height: 460px;
+  transform-style: preserve-3d;
+  display: grid;
+  place-items: center;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+.deck-fan {
+  position: relative;
+  width: 150px;
+  height: 210px;
+  transform-style: preserve-3d;
+}
+.deck-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background-color: var(--paper);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+.deck-letter { font-size: 116px; font-weight: 900; line-height: 1; letter-spacing: -0.04em; }
+.deck-corner {
+  position: absolute;
+  top: 8px; left: 12px;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* Ba bước */
+.home-how { padding: clamp(24px, 4vw, 48px); }
+.home-how h2 { font-size: clamp(28px, 3.2vw, 44px); }
+.home-steps {
+  list-style: none;
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.home-steps li { position: relative; padding: 0 28px; border-left: 1px solid var(--line); }
+.home-steps li:first-child { padding-left: 0; border-left: 0; }
+.home-step-n {
+  display: block;
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent);
+  letter-spacing: -0.04em;
+}
+.home-step-icon { margin-top: 18px; color: var(--ink); }
+.home-steps h3 { margin-top: 12px; font-size: 21px; letter-spacing: -0.02em; }
+.home-steps p { margin-top: 8px; color: var(--ink-2); }
+.home-privacy {
+  margin-top: 36px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 600;
+}
+
+/* Cả bộ 26 thẻ */
+.home-deck-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 32px; }
+.home-deck-head h2 { font-size: clamp(28px, 3.2vw, 44px); }
+.home-deck-head p { color: var(--on-ground-2); max-width: 48ch; }
+.home-tiles {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 10px;
+  perspective: 900px;
+}
+.home-tile { font-size: clamp(18px, 2.2vw, 30px); }
+.home-guide-link { margin-top: 28px; }
+
+@media (max-width: 900px) {
+  .home-hero { grid-template-columns: 1fr; min-height: 0; }
+  .deck-stage { height: 360px; transform: scale(.8); margin: -30px 0; }
+  .home-steps { grid-template-columns: 1fr; gap: 28px; }
+  .home-steps li { padding: 0; border-left: 0; }
+  .home-tiles { grid-template-columns: repeat(7, 1fr); }
+}
+@media (max-width: 420px) {
+  .deck-stage { transform: scale(.64); margin: -70px 0; }
+}

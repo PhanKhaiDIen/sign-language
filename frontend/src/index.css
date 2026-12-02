@@ -1,6 +1,278 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
+/* FingSpell — "Bộ thẻ chữ cái": thẻ giấy trắng có độ dày trên nền hộp thẻ xanh coban.
+   Màu phẳng tuyệt đối; chiều sâu đến từ phối cảnh 3D và bóng có độ mờ. */
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/800.css';
+@import '@fontsource/be-vietnam-pro/900.css';
+@import 'lenis/dist/lenis.css';
+
+:root {
+  /* Nền giấy in vintage */
+  --ground: #F2EBDD;
+  --ground-deep: #E6DCC8;
+  --on-ground: #1E2A47;
+  --on-ground-2: #59617A;
+  --tray: #1E2638;
+
+  /* Thẻ giấy */
+  --paper: #FFFCF6;
+  --paper-2: #F6F0E4;
+  --ink: #1E2A47;
+  --ink-2: #59617A;
+  --line: #E5DCCB;
+  --accent: #2E5E8C;
+
+  /* Mép thẻ theo nhóm chữ — màu in cổ điển */
+  --g-af: #E2603F;
+  --g-gl: #E9B23A;
+  --g-mr: #3F9C8C;
+  --g-sz: #7B6AB3;
+  --g-ctl: #BDB5A4;
+
+  /* Trạng thái (luôn đi kèm hình dạng: ✓ ✗ nét đứt) */
+  --ok: #3F9C8C;
+  --ok-ink: #0E463D;
+  --bad: #E2603F;
+  --bad-ink: #7A2412;
+  --wait: #E9B23A;
+
+  --r-card: 22px;
+  --r-ctl: 12px;
+  --r-chip: 10px;
+
+  /* Bóng luôn có độ lệch và độ mờ */
+  --sh-1: 0 1px 2px rgba(58, 44, 24, .14), 0 8px 20px -8px rgba(58, 44, 24, .38);
+  --sh-2: 0 2px 4px rgba(58, 44, 24, .14), 0 24px 44px -18px rgba(58, 44, 24, .5);
+  --sh-press: 0 1px 2px rgba(58, 44, 24, .2), 0 3px 8px -4px rgba(58, 44, 24, .4);
+
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --font: 'Be Vietnam Pro', system-ui, sans-serif;
+  --page-x: clamp(16px, 4vw, 48px);
+  --max: 1320px;
+
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { background: var(--ground); }
 body {
-    background-color: #0D0D0D;
-    color: #F5E6C8;
-    font-family: sans-serif;
+  min-height: 100vh;
+  background-color: var(--ground);
+  /* Lưới chấm in rất nhạt như giấy in offset cũ */
+  background-image: radial-gradient(rgba(30, 42, 71, .07) 1px, transparent 1.2px);
+  background-size: 7px 7px;
+  color: var(--on-ground);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+img, svg, canvas, video { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+::selection { background: var(--g-gl); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+html { scrollbar-color: #CFC3AB var(--ground); }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--ground); }
+::-webkit-scrollbar-thumb { background: #CFC3AB; border-radius: 6px; border: 3px solid var(--ground); }
+
+h1, h2, h3 { line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; font-weight: 900; }
+p { text-wrap: pretty; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.page {
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 24px var(--page-x) 64px;
+}
+
+/* ---------- Thẻ giấy ---------- */
+.paper {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-1);
+}
+
+/* Thẻ có độ dày: các lớp giấy mỏng dưới mép thẻ + bóng đổ mềm */
+.card3d {
+  position: relative;
+  will-change: transform;
+  box-shadow:
+    0 2px 1px #F1E9D9,
+    0 4px 2px #E3D7C0,
+    0 6px 3px #D2C3A6,
+    var(--sh-2);
+}
+
+/* Ánh sáng theo con trỏ trên thẻ đang nghiêng: phía xa con trỏ tối dần */
+.tilt-glare { position: relative; }
+.tilt-glare::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 32%, rgba(58, 44, 24, .07) 100%);
+  opacity: var(--go, 0);
+  transition: opacity .35s var(--ease-out);
+}
+
+/* Ô chữ hai mặt: rê chuột hoặc focus thì lật */
+.ftile { display: block; perspective: 700px; text-decoration: none; }
+.ftile-inner {
+  position: relative;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform .55s var(--ease-out);
+}
+.ftile-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.ftile-back {
+  transform: rotateY(180deg);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--sh-2);
+}
+.ftile-back b { font-size: 1.6em; line-height: 1; }
+.ftile:hover .ftile-inner, .ftile:focus-visible .ftile-inner { transform: rotateY(180deg) translateZ(10px); }
+
+/* Mép màu theo nhóm chữ: một dải in trên mặt thẻ, ôm theo góc bo */
+.edge { background-image: linear-gradient(var(--edge, var(--g-af)) 0 14px, transparent 14px); }
+.edge-af { --edge: var(--g-af); }
+.edge-gl { --edge: var(--g-gl); }
+.edge-mr { --edge: var(--g-mr); }
+.edge-sz { --edge: var(--g-sz); }
+.edge-ctl { --edge: var(--g-ctl); }
+
+/* Khay camera */
+.tray {
+  position: relative;
+  background: var(--tray);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, .4), var(--sh-1);
+  aspect-ratio: 16 / 9;
+}
+.tray canvas { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- Nút: phím có hành trình nhấn ---------- */
+.btn {
+  --btn-bg: var(--paper);
+  --btn-ink: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-weight: 800;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--sh-1);
+  transform: translateY(0);
+  transition: transform .18s var(--ease-out), box-shadow .18s var(--ease-out), background-color .18s;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: var(--sh-2); }
+.btn:active { transform: translateY(2px); box-shadow: var(--sh-press); transition-duration: .06s; }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-ink { --btn-bg: var(--ink); --btn-ink: #fff; }
+.btn-sun { --btn-bg: var(--g-gl); --btn-ink: var(--ink); }
+.btn-ghost {
+  --btn-bg: transparent;
+  --btn-ink: currentColor;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.btn-ghost:hover { box-shadow: inset 0 0 0 2px currentColor; background: rgba(30, 42, 71, .06); }
+.paper .btn-ghost:hover { background: var(--paper-2); }
+.btn-sm { min-height: 38px; padding: 0 14px; font-size: 14px; }
+
+/* Nhãn nhỏ trong thẻ */
+.label {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: var(--ink-2);
+}
+
+/* Thanh khoá chữ: nét đứt khi chờ, đầy khi khoá */
+.lockbar {
+  height: 14px;
+  border-radius: 7px;
+  border: 2px dashed var(--ink);
+  overflow: hidden;
+}
+.lockbar > i {
+  display: block;
+  height: 100%;
+  width: calc(var(--p, 0) * 100%);
+  background: var(--ink);
+  transition: width .1s linear;
+}
+
+/* Ô chữ nhỏ (dải 26 chữ, lưới chữ) */
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 6;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 900;
+  background-image: linear-gradient(var(--edge, var(--g-af)) 0 6px, transparent 6px);
+  box-shadow: var(--sh-1);
+  transition: transform .22s var(--ease-out), box-shadow .22s var(--ease-out);
+}
+
+.error-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--r-ctl);
+  background: #FFE7E1;
+  color: var(--bad-ink);
+  font-weight: 600;
+  font-size: 14px;
+  border: 2px solid var(--bad);
+}
+
+@media (max-width: 720px) {
+  .page { padding-top: 14px; padding-bottom: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
