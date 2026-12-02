@@ -1,6 +1,20 @@
 const pool = require('../config/db');
 
-// Lấy toàn bộ dataset (dùng cho SignPredictor load về chạy KNN)
+// 2 tay × 21 điểm × (x, y, z) — phải khớp với frontend/src/utils/handFeatures.js
+const FEATURE_LENGTH = 126;
+
+function isValidSample(s) {
+  return (
+    s &&
+    typeof s.label === 'string' &&
+    s.label.trim() !== '' &&
+    Array.isArray(s.features) &&
+    s.features.length === FEATURE_LENGTH &&
+    s.features.every(v => typeof v === 'number' && Number.isFinite(v))
+  );
+}
+
+// Lấy toàn bộ dataset (Predictor/Practice tải về để chạy KNN)
 const getAllSamples = async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT label, features FROM training_samples');
@@ -14,27 +28,42 @@ const getAllSamples = async (req, res) => {
   }
 };
 
-// Thêm nhiều mẫu cùng lúc (dùng khi upload cả dataset từ SignCanvas)
+// Thêm nhiều mẫu cùng lúc. ?replace=true → xoá dataset cũ rồi ghi mới, trong 1 transaction
 const bulkInsertSamples = async (req, res) => {
-  const samples = req.body; // mảng [{label, features}, ...]
+  const samples = req.body;
+  const replace = req.query.replace === 'true';
 
   if (!Array.isArray(samples) || samples.length === 0) {
     return res.status(400).json({ message: 'Dữ liệu không hợp lệ' });
   }
+  const badIndex = samples.findIndex(s => !isValidSample(s));
+  if (badIndex !== -1) {
+    return res.status(400).json({
+      message: `Mẫu thứ ${badIndex + 1} không hợp lệ (cần label và ${FEATURE_LENGTH} số features)`
+    });
+  }
 
+  const conn = await pool.getConnection();
   try {
-    const values = samples.map(s => [s.label, JSON.stringify(s.features)]);
-    await pool.query(
-      'INSERT INTO training_samples (label, features) VALUES ?',
-      [values]
-    );
-    res.status(201).json({ message: `Đã lưu ${samples.length} mẫu lên server` });
+    await conn.beginTransaction();
+    if (replace) await conn.query('DELETE FROM training_samples');
+    const values = samples.map(s => [s.label.trim(), JSON.stringify(s.features)]);
+    await conn.query('INSERT INTO training_samples (label, features) VALUES ?', [values]);
+    await conn.commit();
+    res.status(201).json({
+      message: replace
+        ? `Đã ghi đè dataset trên server bằng ${samples.length} mẫu`
+        : `Đã thêm ${samples.length} mẫu lên server`
+    });
   } catch (err) {
+    await conn.rollback();
     res.status(500).json({ message: 'Lỗi server', error: err.message });
+  } finally {
+    conn.release();
   }
 };
 
-// Xóa toàn bộ dataset (dùng khi muốn ghi đè lại từ đầu)
+// Xóa toàn bộ dataset
 const clearAllSamples = async (req, res) => {
   try {
     await pool.query('DELETE FROM training_samples');

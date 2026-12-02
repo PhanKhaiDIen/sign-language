@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { getAllSamples, bulkInsertSamples, clearAllSamples } = require('../controllers/trainingController');
-const verifyToken = require('../middleware/auth');
+const { verifyToken, requireAdmin } = require('../middleware/auth');
 
-router.get('/', getAllSamples);              // Public — SignPredictor cần đọc, không bắt buộc login
-router.post('/bulk', verifyToken, bulkInsertSamples);  // Cần login mới được ghi dữ liệu
-router.delete('/', verifyToken, clearAllSamples);
+router.get('/', getAllSamples);                                       // Public — Predictor/Practice cần đọc
+router.post('/bulk', verifyToken, requireAdmin, bulkInsertSamples);   // ?replace=true để ghi đè toàn bộ
+router.delete('/', verifyToken, requireAdmin, clearAllSamples);
 
 module.exports = router;

@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
+const { describeDbError } = pool;
 
 // Đăng ký
 const register = async (req, res) => {
@@ -8,6 +9,9 @@ const register = async (req, res) => {
 
     if (!username || !email || !password) {
     return res.status(400).json({ message: 'Vui lòng nhập đầy đủ username, email, password' });
+    }
+    if (String(password).length < 6) {
+    return res.status(400).json({ message: 'Mật khẩu phải có ít nhất 6 ký tự' });
     }
 
     try {
@@ -28,7 +32,8 @@ const register = async (req, res) => {
 
     res.status(201).json({ message: 'Đăng ký thành công', userId: result.insertId });
     } catch (err) {
-    res.status(500).json({ message: 'Lỗi server', error: err.message });
+    console.error('[register]', describeDbError(err));
+    res.status(500).json({ message: 'Lỗi server', error: describeDbError(err) });
     }
 };
 
@@ -65,7 +70,8 @@ res.json({
     user: { id: user.id, username: user.username, email: user.email, role: user.role }
 });
     } catch (err) {
-        res.status(500).json({ message: 'Lỗi server', error: err.message });
+        console.error('[login]', describeDbError(err));
+        res.status(500).json({ message: 'Lỗi server', error: describeDbError(err) });
     }
 };
 

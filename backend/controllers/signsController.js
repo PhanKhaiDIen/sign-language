@@ -47,16 +47,28 @@ const updateSign = async (req, res) => {
     const { id } = req.params;
     const { label, category, description } = req.body;
 
+    if (label === undefined && category === undefined && description === undefined) {
+    return res.status(400).json({ message: 'Không có trường nào để cập nhật' });
+    }
+
     try {
+    // Trường nào không gửi lên thì giữ nguyên giá trị cũ (không ghi đè thành NULL)
     const [result] = await pool.query(
-        'UPDATE signs SET label = ?, category = ?, description = ? WHERE id = ?',
-        [label, category, description, id]
+        `UPDATE signs SET
+            label = COALESCE(?, label),
+            category = COALESCE(?, category),
+            description = COALESCE(?, description)
+         WHERE id = ?`,
+        [label ?? null, category ?? null, description ?? null, id]
     );
     if (result.affectedRows === 0) {
         return res.status(404).json({ message: 'Không tìm thấy ký hiệu' });
     }
     res.json({ message: 'Cập nhật thành công' });
     } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+        return res.status(409).json({ message: 'Ký hiệu này đã tồn tại' });
+    }
     res.status(500).json({ message: 'Lỗi server', error: err.message });
     }
 };

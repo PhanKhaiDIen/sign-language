@@ -1,7 +1,8 @@
 import { useRef, useEffect } from 'react';
 
+// Bật webcam + MediaPipe Hands, gọi onResults(results) cho mỗi frame.
+// MediaPipe được nạp qua <script> trong index.html (window.Hands, window.Camera).
 export function useHandTracking({ videoRef, onResults }) {
-    const cameraRef = useRef(null);
     const onResultsRef = useRef(onResults);
 
     useEffect(() => {
@@ -9,7 +10,10 @@ export function useHandTracking({ videoRef, onResults }) {
     }, [onResults]);
 
     useEffect(() => {
-        if (!videoRef.current) return;
+        const video = videoRef.current;
+        if (!video || !window.Hands || !window.Camera) return;
+
+        let closed = false;
 
         const hands = new window.Hands({
             locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
@@ -23,21 +27,30 @@ export function useHandTracking({ videoRef, onResults }) {
         });
 
         hands.onResults((results) => {
-            onResultsRef.current(results);
+            if (!closed) onResultsRef.current(results);
         });
 
-        cameraRef.current = new window.Camera(videoRef.current, {
+        const camera = new window.Camera(video, {
             onFrame: async () => {
-                await hands.send({ image: videoRef.current });
+                if (closed) return;
+                try {
+                    await hands.send({ image: video });
+                } catch {
+                    // hands đã bị close giữa chừng khi unmount
+                }
             },
             width: 1280,
             height: 720,
         });
 
-        cameraRef.current.start();
+        camera.start();
 
         return () => {
-            if (cameraRef.current) cameraRef.current.stop();
+            closed = true;
+            camera.stop();
+            // Tắt hẳn webcam (đèn camera) khi rời trang
+            video.srcObject?.getTracks?.().forEach(t => t.stop());
+            hands.close();
         };
-    }, []);
+    }, [videoRef]);
 }
