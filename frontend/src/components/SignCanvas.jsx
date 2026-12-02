@@ -2,12 +2,22 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHandTracking } from '../hooks/useHandTracking';
 import { uploadTrainingSamples } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-const HOLD_FRAMES = 15;
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const CONTROL_LABELS = ['space', 'delete', 'idle'];
+import {
+    CONTROL_LABELS, FEATURE_LENGTH, LETTERS,
+    drawHands, extractFeatures, hasHands, isValidSample,
+} from '../utils/handFeatures';
+
+const HOLD_FRAMES = 15;   // số frame CÓ TAY được lấy trung bình thành 1 mẫu
 const ALL_LABELS = [...LETTERS, ...CONTROL_LABELS];
+const STORAGE_KEY = 'signDataset';
+
 function loadDataset() {
-    return JSON.parse(localStorage.getItem('signDataset') || '[]');
+    try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        return Array.isArray(data) ? data.filter(isValidSample) : [];
+    } catch {
+        return [];
+    }
 }
 
 function countByLabel(dataset) {
@@ -19,177 +29,168 @@ function countByLabel(dataset) {
 export default function SignCanvas() {
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
-    const fileInputRef = useRef(null); // Ref dùng cho input file ẩn
+    const fileInputRef = useRef(null);
 
     const [label, setLabel] = useState(LETTERS[0]);
     const [isRecording, setIsRecording] = useState(false);
     const [countdown, setCountdown] = useState(0);
     const [bufferCount, setBufferCount] = useState(0);
     const [dataset, setDataset] = useState(loadDataset);
-    const { token, user } = useAuth();
     const [syncStatus, setSyncStatus] = useState('');
+    const [syncing, setSyncing] = useState(false);
+    const { token } = useAuth();
     const counts = countByLabel(dataset);
     const totalSamples = dataset.length;
 
+    const storageWarnedRef = useRef(false);
     useEffect(() => {
-        localStorage.setItem('signDataset', JSON.stringify(dataset));
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(dataset));
+            storageWarnedRef.current = false;
+        } catch {
+            if (!storageWarnedRef.current) {
+                storageWarnedRef.current = true;
+                alert('localStorage đã đầy, mẫu mới sẽ mất khi tải lại trang. Hãy bấm "Tải dataset.json" hoặc đồng bộ lên server.');
+            }
+        }
     }, [dataset]);
 
-    // Refs dùng cho vòng lặp xử lý frame realtime (MediaPipe)
-
+    // Refs dùng trong vòng lặp frame realtime (MediaPipe)
     const captureBuffer = useRef([]);
     const recordingRef = useRef(false);
     const recordingLabelRef = useRef(LETTERS[0]);
+    const countdownTimerRef = useRef(null);
 
-
-    function extractFeatures(results) {
-        const empty = new Array(63).fill(0);
-        let leftFeat = empty, rightFeat = empty;
-
-        results.multiHandLandmarks?.forEach((lm, i) => {
-            const handedness = results.multiHandedness[i].label;
-            const wrist = lm[0];
-            const norm = lm.flatMap(p => [p.x - wrist.x, p.y - wrist.y, p.z - wrist.z]);
-            if (handedness === 'Left') rightFeat = norm;
-            else leftFeat = norm;
-        });
-
-        return [...leftFeat, ...rightFeat];
-    }
-
-    function finishRecording(recordedLabel) {
-        recordingRef.current = false;
-        setIsRecording(false);
-        setBufferCount(0);
-
-        const frames = captureBuffer.current;
-        const avg = new Array(126).fill(0);
-        frames.forEach(f => f.forEach((v, i) => { avg[i] += v / frames.length; }));
-
-        setDataset(prev => [...prev, { label: recordedLabel, features: avg }]);
-    
-        captureBuffer.current = [];
-    }
+    // Dọn timer đếm ngược khi rời trang
+    useEffect(() => () => clearInterval(countdownTimerRef.current), []);
 
     const onResults = useCallback((results) => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        const W = canvas.width, H = canvas.height;
+        drawHands(canvas, results, { left: '#fbbf24', right: '#38bdf8' });
 
-        ctx.save();
-        ctx.clearRect(0, 0, W, H);
-        ctx.translate(W, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(results.image, 0, 0, W, H);
-        ctx.restore();
+        // Chỉ lấy frame có tay; frame trống sẽ kéo trung bình về 0 và làm hỏng mẫu
+        if (!recordingRef.current || !hasHands(results)) return;
 
-        if (results.multiHandLandmarks?.length > 0) {
-            results.multiHandLandmarks.forEach((lm, i) => {
-                const flipped = lm.map(p => ({ ...p, x: 1 - p.x }));
-                const color = results.multiHandedness[i].label === 'Left' ? '#fbbf24' : '#38bdf8';
-                window.drawConnectors(ctx, flipped, window.HAND_CONNECTIONS, { color, lineWidth: 3 });
-                window.drawLandmarks(ctx, flipped, { color: '#fff', radius: 3 });
-            });
+        captureBuffer.current.push(extractFeatures(results));
+        setBufferCount(captureBuffer.current.length);
+
+        if (captureBuffer.current.length >= HOLD_FRAMES) {
+            const frames = captureBuffer.current;
+            const avg = new Array(FEATURE_LENGTH).fill(0);
+            frames.forEach(f => f.forEach((v, i) => { avg[i] += v / frames.length; }));
+
+            recordingRef.current = false;
+            captureBuffer.current = [];
+            setIsRecording(false);
+            setBufferCount(0);
+            setDataset(prev => [...prev, { label: recordingLabelRef.current, features: avg }]);
         }
-
-    
-        if (recordingRef.current) {
-            captureBuffer.current.push(extractFeatures(results));
-            setBufferCount(captureBuffer.current.length);
-            if (captureBuffer.current.length >= HOLD_FRAMES) {
-                finishRecording(recordingLabelRef.current);
-            }
-        }
-
     }, []);
 
     useHandTracking({ videoRef, onResults });
 
     function startCountdownThenRecord() {
+        if (isRecording || countdown > 0) return;
         recordingLabelRef.current = label;
         let c = 2;
         setCountdown(c);
-        const timer = setInterval(() => {
+        clearInterval(countdownTimerRef.current);
+        countdownTimerRef.current = setInterval(() => {
             c -= 1;
             setCountdown(c);
             if (c <= 0) {
-                clearInterval(timer);
-                setCountdown(0);
+                clearInterval(countdownTimerRef.current);
                 captureBuffer.current = [];
                 setBufferCount(0);
                 recordingRef.current = true;
-
                 setIsRecording(true);
             }
         }, 700);
     }
 
+    function cancelRecording() {
+        clearInterval(countdownTimerRef.current);
+        recordingRef.current = false;
+        captureBuffer.current = [];
+        setCountdown(0);
+        setIsRecording(false);
+        setBufferCount(0);
+    }
+
     function downloadDataset() {
         const blob = new Blob([JSON.stringify(dataset, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = url;
         a.download = 'sign_alphabet_dataset.json';
         a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    async function syncToServer() {
-        if (!token) {
-            alert('Bạn cần đăng nhập để đồng bộ dataset lên server!');
-            return;
-        }
+
+    async function syncToServer(replace) {
         if (dataset.length === 0) {
             alert('Chưa có dữ liệu để đồng bộ.');
             return;
         }
-        if (!confirm(`Đồng bộ ${dataset.length} mẫu lên server?`)) return;
+        const question = replace
+            ? `GHI ĐÈ: xoá toàn bộ dataset trên server và thay bằng ${dataset.length} mẫu ở máy này?`
+            : `Thêm ${dataset.length} mẫu ở máy này vào dataset trên server? (sẽ bị trùng nếu trước đó bạn đã đồng bộ các mẫu này)`;
+        if (!confirm(question)) return;
 
+        setSyncing(true);
         setSyncStatus('Đang tải lên...');
         try {
-            const result = await uploadTrainingSamples(dataset, token);
+            const result = await uploadTrainingSamples(dataset, token, { replace });
             setSyncStatus(`✅ ${result.message}`);
         } catch (err) {
             setSyncStatus(`❌ Lỗi: ${err.message}`);
+        } finally {
+            setSyncing(false);
         }
     }
 
-    // --- THÊM HÀM IMPORT Ở ĐÂY ---
     function handleFileImport(event) {
-        const file = event.target.files[0];
+        const input = event.target;
+        const file = input.files[0];
         if (!file) return;
 
         const reader = new FileReader();
         reader.onload = (e) => {
             try {
                 const importedData = JSON.parse(e.target.result);
-                if (Array.isArray(importedData)) {
-                    // Nối dữ liệu mới vào dataset hiện tại để mở rộng
-                    setDataset(prev => [...prev, ...importedData]);
-                    alert(`Đã import thành công ${importedData.length} mẫu!`);
-                } else {
+                if (!Array.isArray(importedData)) {
                     alert('Lỗi: File JSON không đúng định dạng (cần là một mảng).');
+                    return;
                 }
+                const valid = importedData.filter(isValidSample);
+                const skipped = importedData.length - valid.length;
+                setDataset(prev => [...prev, ...valid]);
+                alert(`Đã import ${valid.length} mẫu` + (skipped ? `, bỏ qua ${skipped} mẫu sai định dạng.` : '!'));
             } catch (error) {
                 alert('Lỗi khi đọc file JSON: ' + error.message);
+            } finally {
+                // Reset để import lại cùng 1 file được
+                input.value = '';
             }
-            // Reset input để có thể import cùng 1 file nhiều lần nếu muốn
-            event.target.value = null; 
         };
         reader.readAsText(file);
     }
 
     function clearDataset() {
-        if (!confirm('Xoá hết dữ liệu?')) return;
+        if (!confirm('Xoá hết dữ liệu ở máy này? (dữ liệu trên server không bị ảnh hưởng)')) return;
         setDataset([]);
     }
 
+    // confirm() phải nằm NGOÀI setDataset: StrictMode gọi hàm updater 2 lần → hỏi 2 lần
     function undoLastSample() {
-        setDataset(prev => {
-            if (prev.length === 0) return prev;
-            const last = prev[prev.length - 1];
-            if (!confirm(`Xoá mẫu cuối cùng (nhãn "${last.label}")?`)) return prev;
-            return prev.slice(0, -1);
-        });
+        if (dataset.length === 0) return;
+        const last = dataset[dataset.length - 1];
+        if (!confirm(`Xoá mẫu cuối cùng (nhãn "${last.label}")?`)) return;
+        setDataset(prev => prev.slice(0, -1));
     }
+
+    const busy = isRecording || countdown > 0;
 
     return (
         <div style={{ position: 'relative', width: '90vw', maxWidth: 1280, aspectRatio: '16/9', margin: '0 auto', borderRadius: 12, overflow: 'hidden' }}>
@@ -203,36 +204,36 @@ export default function SignCanvas() {
             )}
             {isRecording && (
                 <div style={{ position: 'absolute', top: 14, left: 14, color: '#ef4444', fontWeight: 800, fontSize: 18 }}>
-                    ● GIỮ YÊN TAY... ({bufferCount}/{HOLD_FRAMES})
+                    ● GIỮ YÊN TAY... ({bufferCount}/{HOLD_FRAMES}){bufferCount === 0 && ' — chưa thấy tay trong khung'}
                 </div>
             )}
 
             <div style={{ position: 'absolute', bottom: 14, left: 14, right: 14, background: 'rgba(0,0,0,0.7)', padding: 12, borderRadius: 10, color: '#fff', fontFamily: 'sans-serif' }}>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
-                    <select value={label} onChange={e => setLabel(e.target.value)} style={{ padding: 6, borderRadius: 6 }}>
+                    <select value={label} onChange={e => setLabel(e.target.value)} disabled={busy} style={{ padding: 6, borderRadius: 6 }}>
                         {ALL_LABELS.map(l => (
                             <option key={l} value={l}>{l} ({counts[l] || 0} mẫu)</option>
                         ))}
                     </select>
-                    <button onClick={startCountdownThenRecord} disabled={isRecording}>🔴 Ghi mẫu "{label}"</button>
-                    <button onClick={undoLastSample} disabled={isRecording || totalSamples === 0}>↩️ Xoá mẫu cuối</button>
+                    <button onClick={startCountdownThenRecord} disabled={busy}>🔴 Ghi mẫu "{label}"</button>
+                    {busy && <button onClick={cancelRecording}>✖ Huỷ</button>}
+                    <button onClick={undoLastSample} disabled={busy || totalSamples === 0}>↩️ Xoá mẫu cuối</button>
                     <span>Tổng: {totalSamples} mẫu</span>
-                    
-                    {/* Thẻ input ẩn để chọn file */}
-                    <input 
-                        type="file" 
-                        accept=".json" 
-                        ref={fileInputRef} 
-                        style={{ display: 'none' }} 
-                        onChange={handleFileImport} 
+
+                    <input
+                        type="file"
+                        accept=".json"
+                        ref={fileInputRef}
+                        style={{ display: 'none' }}
+                        onChange={handleFileImport}
                     />
-                    {/* Nút bấm để kích hoạt thẻ input ẩn */}
-                    <button onClick={() => fileInputRef.current?.click()}>📂 Import JSON</button>
-                    
-                    <button onClick={downloadDataset}>💾 Tải dataset.json</button>
-                    <button onClick={syncToServer} disabled={isRecording || !user}>☁️ Đồng bộ lên server</button>
+                    <button onClick={() => fileInputRef.current?.click()} disabled={busy}>📂 Import JSON</button>
+
+                    <button onClick={downloadDataset} disabled={totalSamples === 0}>💾 Tải dataset.json</button>
+                    <button onClick={() => syncToServer(false)} disabled={busy || syncing || totalSamples === 0}>☁️ Thêm lên server</button>
+                    <button onClick={() => syncToServer(true)} disabled={busy || syncing || totalSamples === 0}>♻️ Ghi đè server</button>
                     {syncStatus && <span style={{ fontSize: 12 }}>{syncStatus}</span>}
-                    <button onClick={clearDataset}>🗑 Xoá hết</button>
+                    <button onClick={clearDataset} disabled={busy || totalSamples === 0}>🗑 Xoá hết</button>
                 </div>
                 <div style={{ fontSize: 11, color: '#94a3b8' }}>
                     Đưa tay vào khung, chọn ký hiệu, bấm Ghi mẫu → giữ yên tư thế trong lúc đếm "GIỮ YÊN TAY"

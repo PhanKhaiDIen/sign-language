@@ -185,18 +185,6 @@ export default function LoginPage() {
 
             </form>
 
-            <div className="divider">
-
-              <span>OR</span>
-
-            </div>
-
-            <button className="google-button">
-
-              Continue with Google
-
-            </button>
-
             <p className="register">
 
               Don't have an account?

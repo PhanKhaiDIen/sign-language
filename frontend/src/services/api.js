@@ -1,74 +1,81 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-export async function registerUser(username, email, password) {
-    const res = await fetch(`${API_URL}/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, email, password })
+// AuthContext đăng ký hàm này để tự đăng xuất khi server báo token hết hạn (401)
+let onUnauthorized = null;
+export function setUnauthorizedHandler(fn) {
+  onUnauthorized = fn;
+}
+
+async function request(path, { method = 'GET', body, token, fallbackError = 'Có lỗi xảy ra' } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  let res;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Đăng ký thất bại');
-    return data;
+  } catch {
+    throw new Error('Không kết nối được tới server');
+  }
+
+  // Server có thể trả HTML/rỗng (404, proxy lỗi...) → không để res.json() làm crash
+  const data = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    if (res.status === 401 && token && onUnauthorized) onUnauthorized();
+    throw new Error(data?.message || `${fallbackError} (HTTP ${res.status})`);
+  }
+  return data;
 }
 
-export async function loginUser(email, password) {
-    const res = await fetch(`${API_URL}/auth/login`, {
+export function registerUser(username, email, password) {
+  return request('/auth/register', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Đăng nhập thất bại');
-    return data;
+    body: { username, email, password },
+    fallbackError: 'Đăng ký thất bại',
+  });
 }
-export async function uploadTrainingSamples(samples, token) {
-  const res = await fetch(`${API_URL}/training-samples/bulk`, {
+
+export function loginUser(email, password) {
+  return request('/auth/login', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify(samples)
+    body: { email, password },
+    fallbackError: 'Đăng nhập thất bại',
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Upload thất bại');
-  return data;
 }
 
-export async function fetchTrainingSamples() {
-  const res = await fetch(`${API_URL}/training-samples`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+export function fetchTrainingSamples() {
+  return request('/training-samples', { fallbackError: 'Không tải được dataset' });
 }
 
-export async function clearTrainingSamples(token) {
-  const res = await fetch(`${API_URL}/training-samples`, {
-    method: 'DELETE',
-    headers: { 'Authorization': `Bearer ${token}` }
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Xóa thất bại');
-  return data;
-}
-export async function savePracticeResult(result, token) {
-  const res = await fetch(`${API_URL}/practice/results`, {
+// replace = true → ghi đè toàn bộ dataset trên server; false → thêm vào
+export function uploadTrainingSamples(samples, token, { replace = false } = {}) {
+  return request(`/training-samples/bulk${replace ? '?replace=true' : ''}`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify(result)
+    body: samples,
+    token,
+    fallbackError: 'Upload thất bại',
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Lưu kết quả luyện tập thất bại');
-  return data;
 }
 
-export async function fetchPracticeStats(token) {
-  const res = await fetch(`${API_URL}/practice/stats`, {
-    headers: { 'Authorization': `Bearer ${token}` }
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Không tải được thống kê luyện tập');
-  return data;
+export function clearTrainingSamples(token) {
+  return request('/training-samples', { method: 'DELETE', token, fallbackError: 'Xóa thất bại' });
 }
+
+export function savePracticeResult(result, token) {
+  return request('/practice/results', {
+    method: 'POST',
+    body: result,
+    token,
+    fallbackError: 'Lưu kết quả luyện tập thất bại',
+  });
+}
+
+export function fetchPracticeStats(token) {
+  return request('/practice/stats', { token, fallbackError: 'Không tải được thống kê luyện tập' });
+}
+
