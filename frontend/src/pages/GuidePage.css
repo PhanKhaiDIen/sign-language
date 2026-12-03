@@ -1,0 +1,74 @@
+.guide { display: flex; flex-direction: column; gap: 56px; padding-top: 32px; }
+
+.guide-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: 48px;
+  align-items: center;
+}
+.guide-hero h1 { font-size: clamp(36px, 4.6vw, 64px); max-width: 14ch; }
+.guide-lead { margin-top: 18px; font-size: 18px; color: var(--on-ground-2); max-width: 46ch; }
+.guide-chart-wrap { perspective: 1200px; }
+.guide-chart { padding: 12px; }
+.guide-chart img { width: 100%; border-radius: 12px; }
+
+.guide-setup { padding: clamp(24px, 4vw, 44px); }
+.guide-setup h2, .guide-two h2, .guide-letters h2 { font-size: clamp(26px, 3vw, 40px); }
+.guide-tips {
+  list-style: none;
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0 40px;
+}
+.guide-tips li {
+  display: flex;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.guide-tip-icon {
+  flex: none;
+  width: 46px; height: 46px;
+  border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--paper-2);
+  color: var(--accent);
+}
+.guide-tips h3 { font-size: 18px; letter-spacing: -0.01em; }
+.guide-tips p { margin-top: 4px; color: var(--ink-2); }
+
+.guide-two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: start; }
+.guide-steps ol { list-style: none; margin-top: 24px; display: flex; flex-direction: column; gap: 14px; }
+.guide-steps li { display: flex; gap: 16px; align-items: baseline; font-size: 17px; max-width: 60ch; }
+.guide-steps li span {
+  flex: none;
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--paper);
+  color: var(--accent);
+  font-weight: 900;
+  box-shadow: var(--sh-1);
+}
+.guide-controls { padding: 28px; }
+.guide-controls ul { list-style: none; margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
+.guide-controls li { display: flex; gap: 16px; align-items: center; }
+.guide-ctl-tile { width: 86px; aspect-ratio: auto; height: 44px; font-size: 14px; }
+.guide-controls p { color: var(--ink-2); }
+
+.guide-letters > p { margin-top: 8px; color: var(--on-ground-2); }
+.guide-tiles {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 10px;
+  perspective: 900px;
+}
+.guide-tile { font-size: clamp(18px, 2.2vw, 30px); }
+
+@media (max-width: 900px) {
+  .guide-hero, .guide-two { grid-template-columns: 1fr; }
+  .guide-tips { grid-template-columns: 1fr; }
+  .guide-tiles { grid-template-columns: repeat(7, 1fr); }
+}

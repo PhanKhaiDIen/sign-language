@@ -1,0 +1,91 @@
+.cv-total {
+  padding: 8px 14px;
+  border-radius: var(--r-chip);
+  background: var(--ground-deep);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 14px;
+}
+.cv-help { margin-top: 14px; color: var(--on-ground-2); font-size: 14px; max-width: 70ch; }
+
+/* Số đếm ngược: một tấm thẻ bật ra khỏi khay */
+.cv-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+  background: rgba(58, 44, 24, .45);
+}
+.cv-count-card {
+  width: 160px;
+  height: 210px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 140px;
+  font-weight: 900;
+  box-shadow: var(--sh-2);
+  animation: cv-pop .6s var(--ease-out);
+}
+@keyframes cv-pop {
+  from { transform: translateZ(-300px) rotateX(-60deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.cv-rec {
+  position: absolute;
+  left: 16px; right: 16px; bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 800;
+  box-shadow: var(--sh-1);
+  overflow: hidden;
+}
+.cv-rec-bar {
+  position: absolute;
+  left: 0; bottom: 0;
+  height: 4px;
+  width: calc(var(--p) * 100%);
+  background: var(--bad);
+  transition: width .1s linear;
+}
+
+.cv-panel { padding: 20px 22px; }
+.cv-labels {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+.cv-label {
+  border: 0;
+  aspect-ratio: auto;
+  padding: 6px 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  font-size: 18px;
+  line-height: 1.1;
+}
+.cv-label small { font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.cv-label.is-word { grid-column: span 2; font-size: 14px; }
+.cv-label:hover:not(:disabled) { transform: translateY(-3px); box-shadow: var(--sh-2); }
+.cv-label.is-on { background-color: var(--ink); color: #fff; }
+.cv-label.is-on small { color: var(--on-ground-2); }
+.cv-label:disabled { cursor: not-allowed; opacity: .6; }
+
+.cv-rec-actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+.cv-rec-actions .btn-sun { flex: 1; }
+
+.cv-actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.cv-danger { --btn-bg: #FFE7E1; --btn-ink: var(--bad-ink); }
+.cv-sync { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--ink-2); }

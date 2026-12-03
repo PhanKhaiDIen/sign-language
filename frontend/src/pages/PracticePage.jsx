@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Layers, RefreshCw, RotateCcw, Shuffle, SkipForward, Target, XCircle, Activity } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { CheckCircle2, RotateCcw, Shuffle, SkipForward, XCircle } from 'lucide-react';
 import { useHandTracking } from '../hooks/useHandTracking';
 import { fetchTrainingSamples, savePracticeResult } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
 import { drawHands, extractFeatures, knnPredict, LETTERS } from '../utils/handFeatures';
-import '../assets/styles/PracticePage.css';
+import { edgeClass } from '../utils/letters';
+import { gsap, reducedMotion, useDeal, useTilt } from '../motion/motion';
+import { CameraTray, FlipCard, LoadError, Readouts } from '../components/Workbench';
+import './PracticePage.css';
 
 const CONFIRM_FRAMES = 28;   // ~1 giây ở 30fps
-const NEXT_DELAY_MS = 700;
+const RESULT_MS = 900;       // thời gian thẻ lật hiện kết quả
 
 function getRandomLetter(letters, currentLetter) {
   if (letters.length <= 1) return letters[0] || 'A';
-
   let next = currentLetter;
   while (next === currentLetter) {
     next = letters[Math.floor(Math.random() * letters.length)];
@@ -21,10 +25,18 @@ function getRandomLetter(letters, currentLetter) {
 
 export default function PracticePage() {
   const { token } = useAuth();
+  const { t } = useI18n();
+  const [params] = useSearchParams();
+  const [initialLetter] = useState(() => (params.get('letter') || 'A').toUpperCase());
+  const scope = useRef(null);
+  const cardRef = useRef(null);
+  const tiltRef = useRef(null);
+  const okPileRef = useRef(null);
+  const badPileRef = useRef(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const datasetRef = useRef(null);
-  const targetRef = useRef('A');
+  const targetRef = useRef(initialLetter);
   const stableLabelRef = useRef(null);
   const stableCountRef = useRef(0);
   const lockedRef = useRef(false);        // đang hiện kết quả, tạm dừng nhận diện
@@ -34,13 +46,24 @@ export default function PracticePage() {
 
   const [dataset, setDataset] = useState(null);
   const [loadError, setLoadError] = useState(null);
-  const [target, setTarget] = useState('A');
+  const [target, setTarget] = useState(initialLetter);
   const [prediction, setPrediction] = useState(null);
   const [distance, setDistance] = useState(null);
   const [progress, setProgress] = useState(0);
   const [feedback, setFeedback] = useState('ready');
+  const [lastSeen, setLastSeen] = useState(null);
   const [saveStatus, setSaveStatus] = useState('');
   const [stats, setStats] = useState({ correct: 0, attempts: 0, streak: 0 });
+  const [byLetter, setByLetter] = useState({});
+
+  useDeal(scope);
+  useTilt(tiltRef, { max: 8, glare: false });
+
+  // Dừng mọi tween của thẻ/chồng thẻ khi rời trang
+  useEffect(() => {
+    const els = [cardRef.current, okPileRef.current, badPileRef.current];
+    return () => gsap.killTweensOf(els);
+  }, []);
 
   useEffect(() => {
     fetchTrainingSamples()
@@ -50,16 +73,12 @@ export default function PracticePage() {
 
   // Chỉ luyện những chữ cái thực sự có mẫu trong dataset
   const practiceLetters = useMemo(() => {
-    const labels = [...new Set((dataset || []).map(sample => sample.label))]
-      .filter(label => LETTERS.includes(label));
+    const labels = [...new Set((dataset || []).map(s => s.label))].filter(l => LETTERS.includes(l));
     return labels.length > 0 ? labels.sort() : LETTERS;
   }, [dataset]);
 
-  useEffect(() => {
-    datasetRef.current = dataset;
-  }, [dataset]);
+  useEffect(() => { datasetRef.current = dataset; }, [dataset]);
 
-  // Khi dataset tải xong, đảm bảo chữ mục tiêu nằm trong danh sách có mẫu
   useEffect(() => {
     if (!practiceLetters.includes(targetRef.current)) {
       const first = practiceLetters[0];
@@ -68,7 +87,6 @@ export default function PracticePage() {
     }
   }, [practiceLetters]);
 
-  // Dọn timer khi rời trang
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const resetLockState = useCallback(() => {
@@ -78,20 +96,39 @@ export default function PracticePage() {
     setProgress(0);
   }, []);
 
+  // Thẻ mới được chia ra từ sâu trục Z
+  const dealIn = useCallback(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    gsap.killTweensOf(card);
+    if (reducedMotion()) {
+      gsap.set(card, { clearProps: 'transform,opacity' });
+      return;
+    }
+    // Thẻ mới không được "lật ngược" khi mặt kết quả bị gỡ: tắt transition một nhịp
+    const inner = card.querySelector('.flip-inner');
+    if (inner) {
+      inner.style.transition = 'none';
+      requestAnimationFrame(() => requestAnimationFrame(() => { inner.style.transition = ''; }));
+    }
+    gsap.fromTo(card,
+      { x: 0, z: -260, y: 60, rotationX: -40, rotationZ: 0, scale: 1, opacity: 0 },
+      { z: 0, y: 0, rotationX: 0, opacity: 1, duration: 0.7, ease: 'expo.out', clearProps: 'transform,opacity' });
+  }, []);
+
   const changeTarget = useCallback((letter) => {
     clearTimeout(timerRef.current);
     targetRef.current = letter;
     setTarget(letter);
     setFeedback('ready');
     resetLockState();
-  }, [resetLockState]);
+    dealIn();
+  }, [resetLockState, dealIn]);
 
-  // Chữ ngẫu nhiên (dùng khi làm đúng và nút "Đảo ngẫu nhiên")
   const nextTarget = useCallback(() => {
     changeTarget(getRandomLetter(practiceLetters, targetRef.current));
   }, [changeTarget, practiceLetters]);
 
-  // Chữ kế tiếp theo thứ tự bảng chữ cái
   function sequentialTarget() {
     const i = practiceLetters.indexOf(targetRef.current);
     changeTarget(practiceLetters[(i + 1) % practiceLetters.length]);
@@ -99,9 +136,31 @@ export default function PracticePage() {
 
   function resetPractice() {
     setStats({ correct: 0, attempts: 0, streak: 0 });
+    setByLetter({});
     setSaveStatus('');
     changeTarget(targetRef.current);
   }
+
+  // Thẻ bay vào chồng Đúng/Sai
+  const tossToPile = useCallback((isCorrect, done) => {
+    const card = cardRef.current;
+    const pile = (isCorrect ? okPileRef : badPileRef).current;
+    if (reducedMotion() || !card || !pile) { done(); return; }
+    const a = card.getBoundingClientRect();
+    const b = pile.getBoundingClientRect();
+    gsap.timeline({ onComplete: done })
+      .to(card, {
+        x: b.left + b.width / 2 - (a.left + a.width / 2),
+        y: b.top + b.height / 2 - (a.top + a.height / 2),
+        rotationZ: isCorrect ? -14 : 14,
+        rotationX: 50,
+        scale: 0.2,
+        opacity: 0,
+        duration: 0.55,
+        ease: 'power3.in',
+      })
+      .fromTo(pile, { scale: 1 }, { scale: 1.08, duration: 0.14, yoyo: true, repeat: 1, ease: 'power2.out' });
+  }, []);
 
   const commitAttempt = useCallback((label) => {
     if (lockedRef.current) return;
@@ -115,33 +174,36 @@ export default function PracticePage() {
       attempts: prev.attempts + 1,
       streak: isCorrect ? prev.streak + 1 : 0,
     }));
+    setByLetter(prev => {
+      const cur = prev[targetLabel] || { ok: 0, bad: 0 };
+      return { ...prev, [targetLabel]: isCorrect ? { ...cur, ok: cur.ok + 1 } : { ...cur, bad: cur.bad + 1 } };
+    });
+    setLastSeen(label);
     setFeedback(isCorrect ? 'correct' : 'wrong');
-    setSaveStatus('Đang lưu kết quả...');
+    setSaveStatus(t('practice.saving'));
 
-    savePracticeResult({
-      targetLabel,
-      predictedLabel: label,
-      isCorrect,
-      distance: distanceRef.current,
-    }, token)
-      .then(() => setSaveStatus('Đã lưu vào tiến độ'))
-      .catch(err => setSaveStatus(`Chưa lưu được: ${err.message}`));
+    savePracticeResult({ targetLabel, predictedLabel: label, isCorrect, distance: distanceRef.current }, token)
+      .then(() => setSaveStatus(t('practice.saved')))
+      .catch(err => setSaveStatus(t('practice.saveFail', { e: err.message })));
 
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
-      if (isCorrect) {
-        nextTarget();
-      } else {
-        setFeedback('ready');
-        resetLockState();
-      }
-    }, NEXT_DELAY_MS);
-  }, [nextTarget, resetLockState, token]);
+      tossToPile(isCorrect, () => {
+        if (isCorrect) {
+          nextTarget();
+        } else {
+          setFeedback('ready');
+          resetLockState();
+          dealIn();
+        }
+      });
+    }, RESULT_MS);
+  }, [nextTarget, resetLockState, token, t, tossToPile, dealIn]);
 
   const onResults = useCallback((results) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    drawHands(canvas, results, { left: '#a78bfa', right: '#38bdf8' });
+    drawHands(canvas, results, { left: '#E9B23A', right: '#5FC2B1', lineWidth: 4, radius: 4 });
 
     const ds = datasetRef.current;
     if (!ds || ds.length === 0 || lockedRef.current) return;
@@ -153,10 +215,7 @@ export default function PracticePage() {
 
     // Nhãn điều khiển (space/delete/idle) không tính là một lượt luyện
     const scorable = label && LETTERS.includes(label);
-
-    if (!scorable || label !== blockedLabelRef.current) {
-      blockedLabelRef.current = null;
-    }
+    if (!scorable || label !== blockedLabelRef.current) blockedLabelRef.current = null;
     if (!scorable || label === blockedLabelRef.current) {
       stableLabelRef.current = null;
       stableCountRef.current = 0;
@@ -170,132 +229,109 @@ export default function PracticePage() {
       stableLabelRef.current = label;
       stableCountRef.current = 1;
     }
-
     setProgress(Math.min(stableCountRef.current / CONFIRM_FRAMES, 1));
-
-    if (stableCountRef.current >= CONFIRM_FRAMES) {
-      commitAttempt(label);
-    }
+    if (stableCountRef.current >= CONFIRM_FRAMES) commitAttempt(label);
   }, [commitAttempt]);
 
   useHandTracking({ videoRef, onResults });
 
-  const accuracy = stats.attempts > 0 ? Math.round((stats.correct / stats.attempts) * 100) : 0;
+  if (loadError) return <LoadError message={loadError} />;
 
-  if (loadError) {
-    return (
-      <main className="practice-page">
-        <div className="practice-error glass-panel">
-          <XCircle size={48} className="error-icon" />
-          <h1>Lỗi Dữ Liệu</h1>
-          <p>{loadError}</p>
-        </div>
-      </main>
-    );
-  }
+  const accuracy = stats.attempts > 0 ? Math.round((stats.correct / stats.attempts) * 100) : 0;
+  const index = practiceLetters.indexOf(target) + 1;
+  const isCorrect = feedback === 'correct';
 
   return (
-    <main className="practice-page">
-      <div className="page-header">
-        <h1>Luyện Tập Ký Hiệu</h1>
-        <p>Thực hiện cử chỉ tay tương ứng với chữ cái được yêu cầu.</p>
+    <div className="page" ref={scope}>
+      <div className="wb-head" data-deal>
+        <h1>{t('practice.title')}</h1>
+        <div className="pr-chips">
+          <span className="pr-chip">{t('practice.accuracy')} <strong>{accuracy}%</strong></span>
+          <span className="pr-chip">{t('practice.streak')} <strong>{stats.streak}</strong></span>
+        </div>
       </div>
 
-      <section className="practice-layout">
-        {/* LEFT COLUMN: CAMERA */}
-        <div className={`practice-camera-container ${feedback}`}>
-          <div className="camera-wrapper">
-            <video ref={videoRef} style={{ display: 'none' }} autoPlay playsInline />
-            <canvas ref={canvasRef} width={1280} height={720} className="practice-canvas" />
+      <div className="wb">
+        <CameraTray videoRef={videoRef} ref={canvasRef} loading={!dataset}>
+          <Readouts items={[
+            { label: t('cam.sees'), value: prediction ?? t('cam.none') },
+            { label: t('cam.distance'), value: distance != null ? distance.toFixed(2) : t('cam.none') },
+          ]} />
+        </CameraTray>
 
-            {!dataset && (
-              <div className="practice-loading">
-                <RefreshCw size={32} className="practice-spin" />
-                <span>Đang tải mô hình...</span>
-              </div>
-            )}
+        <div className="wb-side">
+          <div className="pr-card-wrap" ref={tiltRef} data-deal>
+            <FlipCard
+              ref={cardRef}
+              flipped={feedback !== 'ready'}
+              className="pr-flip"
+              backClass={isCorrect ? 'pr-back-ok' : 'pr-back-bad'}
+              front={
+                <div className={`pr-card paper edge ${edgeClass(target)}`}>
+                  <div className="pr-card-top">
+                    <span className="label">{t('practice.target')}</span>
+                    <span className="label">{t('practice.of', { i: index, n: practiceLetters.length })}</span>
+                  </div>
+                  <div className={`pr-letter ${prediction === target ? 'is-match' : ''}`}>{target}</div>
+                  <p className="pr-hold">{t('practice.hold')}</p>
+                  <div className="lockbar" style={{ '--p': progress }}><i /></div>
+                </div>
+              }
+              back={
+                <div className="pr-result">
+                  {isCorrect ? <CheckCircle2 size={84} aria-hidden="true" /> : <XCircle size={84} aria-hidden="true" />}
+                  <strong>{isCorrect ? t('practice.correct') : t('practice.wrong')}</strong>
+                  {!isCorrect && lastSeen && <p>{t('practice.wrongSaw', { l: lastSeen })}</p>}
+                </div>
+              }
+            />
+          </div>
+          <p className="visually-hidden" aria-live="polite">
+            {feedback === 'correct' ? t('practice.correct') : feedback === 'wrong' ? t('practice.wrong') : ''}
+          </p>
 
-            <div className="practice-live-badge">
-              <span className="live-dot" /> LIVE
+          <div className="pr-piles" data-deal>
+            <div className="pr-pile pr-pile-ok" ref={okPileRef}>
+              <span className="pr-pile-mark"><CheckCircle2 size={24} aria-hidden="true" /></span>
+              <div><strong>{stats.correct}</strong><span>{t('practice.okPile')}</span></div>
             </div>
-            
-            {/* Tích hợp Progress Bar thẳng vào viền dưới camera để trông ngầu hơn */}
-            <div className="camera-progress-track">
-              <div className="camera-progress-fill" style={{ width: `${progress * 100}%` }} />
+            <div className="pr-pile pr-pile-bad" ref={badPileRef}>
+              <span className="pr-pile-mark"><XCircle size={24} aria-hidden="true" /></span>
+              <div><strong>{stats.attempts - stats.correct}</strong><span>{t('practice.badPile')}</span></div>
             </div>
           </div>
-          
-          <div className="camera-status-bar">
-             {feedback === 'correct' && <><CheckCircle2 size={18} /> Chính xác! Chuẩn bị chữ tiếp theo...</>}
-             {feedback === 'wrong' && <><XCircle size={18} /> Sai rồi. Đổi tư thế và thử lại.</>}
-             {feedback === 'ready' && <><Activity size={18} /> Đang chờ cử chỉ của bạn...</>}
+
+          <div className="pr-controls" data-deal>
+            <button className="btn btn-sun" onClick={sequentialTarget}><SkipForward size={18} aria-hidden="true" /> {t('practice.next')}</button>
+            <button className="btn" onClick={nextTarget}><Shuffle size={18} aria-hidden="true" /> {t('practice.shuffle')}</button>
+            <button className="btn btn-ghost" onClick={resetPractice}><RotateCcw size={18} aria-hidden="true" /> {t('practice.reset')}</button>
           </div>
+          {saveStatus && <p className="pr-save" role="status">{saveStatus}</p>}
         </div>
+      </div>
 
-        {/* RIGHT COLUMN: PANEL */}
-        <aside className="practice-sidebar">
-          
-          {/* Target & Prediction Card */}
-          <div className="glass-panel target-prediction-card">
-            <div className="card-section">
-              <div className="section-label"><Target size={16}/> Mục tiêu</div>
-              <div className="target-letter-display">{target}</div>
-            </div>
-            
-            <div className="divider"></div>
-            
-            <div className="card-section">
-              <div className="section-label"><Layers size={16}/> Cảm biến</div>
-              <div className={`prediction-display ${prediction === target ? 'match' : ''}`}>
-                {prediction || '?'}
-              </div>
-              <div className="distance-badge">
-                Sai số: {distance != null ? distance.toFixed(3) : '--'}
-              </div>
-            </div>
-          </div>
-
-          {/* Stats Grid */}
-          <div className="glass-panel stats-grid">
-            <div className="stat-box">
-              <span className="stat-label">Chính xác</span>
-              <span className="stat-value correct">{stats.correct}</span>
-            </div>
-            <div className="stat-box">
-              <span className="stat-label">Đã thử</span>
-              <span className="stat-value">{stats.attempts}</span>
-            </div>
-            <div className="stat-box">
-              <span className="stat-label">Tỉ lệ đúng</span>
-              <span className="stat-value">{accuracy}%</span>
-            </div>
-            <div className="stat-box">
-              <span className="stat-label">Chuỗi (Streak)</span>
-              <span className="stat-value streak">{stats.streak} 🔥</span>
-            </div>
-          </div>
-
-          {saveStatus && (
-            <div className="practice-save-status">
-              {saveStatus}
-            </div>
-          )}
-
-          {/* Controls */}
-          <div className="glass-panel controls-grid">
-            <button className="btn btn-primary" onClick={sequentialTarget}>
-              <SkipForward size={18} /> Chuyển chữ
-            </button>
-            <button className="btn btn-secondary" onClick={nextTarget}>
-              <Shuffle size={18} /> Đảo ngẫu nhiên
-            </button>
-            <button className="btn btn-danger" onClick={resetPractice}>
-              <RotateCcw size={18} /> Làm lại từ đầu
-            </button>
-          </div>
-
-        </aside>
+      <section className="pr-strip" data-deal aria-label={t('practice.stripTitle')}>
+        <h2 className="pr-strip-title">{t('practice.stripTitle')}</h2>
+        <div className="pr-tiles">
+          {LETTERS.map(l => {
+            const has = practiceLetters.includes(l);
+            const s = byLetter[l];
+            const weak = s && s.bad > s.ok;
+            return (
+              <button
+                key={l}
+                className={`tile pr-tile ${edgeClass(l)} ${l === target ? 'is-current' : ''} ${weak ? 'is-weak' : ''}`}
+                disabled={!has}
+                title={!has ? t('practice.noSamples') : weak ? t('practice.weak') : undefined}
+                aria-pressed={l === target}
+                onClick={() => changeTarget(l)}
+              >
+                {l}
+              </button>
+            );
+          })}
+        </div>
       </section>
-    </main>
+    </div>
   );
 }

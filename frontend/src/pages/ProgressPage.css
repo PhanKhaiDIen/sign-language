@@ -1,0 +1,109 @@
+.pg { display: flex; flex-direction: column; gap: 32px; }
+.pg .wb-head { margin-bottom: 0; align-items: flex-end; }
+.pg-lead { margin-top: 8px; color: var(--on-ground-2); max-width: 56ch; }
+.pg-h2 { font-size: 24px; letter-spacing: -0.02em; margin-bottom: 16px; }
+
+.pg-summary { display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0; }
+.pg-stat { padding: 16px 28px; border-left: 1px solid var(--line); }
+.pg-stat:first-child { border-left: 0; }
+.pg-stat strong { display: block; margin-top: 4px; font-size: clamp(30px, 3.4vw, 46px); font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
+
+/* Bản đồ 26 thẻ: màu dâng từ đáy theo tỉ lệ đúng */
+.pg-map {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 10px;
+  perspective: 900px;
+}
+.pg-cell {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  background-image: linear-gradient(var(--edge, var(--g-af)) 0 6px, transparent 6px);
+  box-shadow: var(--sh-1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform .22s var(--ease-out), box-shadow .22s var(--ease-out);
+}
+.pg-cell:hover { transform: translateY(-6px) rotateX(16deg) translateZ(20px); box-shadow: var(--sh-2); }
+.pg-cell-fill {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: calc(var(--fill) * 100%);
+  transition: height .8s var(--ease-out);
+}
+.pg-cell.is-good .pg-cell-fill { background: #BFEFE2; }
+.pg-cell.is-mid .pg-cell-fill { background: #FFE9AE; }
+.pg-cell.is-low .pg-cell-fill { background: #FFD3C8; }
+.pg-cell.is-none {
+  background: transparent;
+  background-image: none;
+  color: var(--on-ground-2);
+  border: 2px dashed rgba(30, 42, 71, .28);
+  box-shadow: none;
+}
+.pg-cell-letter { position: relative; font-size: clamp(20px, 2.4vw, 34px); font-weight: 900; line-height: 1; }
+.pg-cell-meta {
+  position: relative;
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.pg-cell.is-none .pg-cell-meta { font-weight: 600; font-size: 11px; text-align: center; }
+.pg-cell.is-good .pg-cell-meta { color: var(--ok-ink); }
+.pg-cell.is-low .pg-cell-meta { color: var(--bad-ink); }
+
+.pg-two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; }
+.pg-panel { padding: 24px 26px; }
+.pg-panel h2 { font-size: 22px; letter-spacing: -0.02em; }
+.pg-empty { margin-top: 14px; color: var(--ink-2); }
+
+.pg-weak { list-style: none; margin-top: 16px; }
+.pg-weak li {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.pg-weak-tile { font-size: 22px; }
+.pg-weak-top { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.pg-weak-top strong { color: var(--ink); font-weight: 900; }
+.pg-meter { margin-top: 6px; height: 10px; border-radius: 5px; background: var(--paper-2); overflow: hidden; }
+.pg-meter i { display: block; height: 100%; border-radius: 5px; }
+.pg-meter i.is-good { background: var(--ok); }
+.pg-meter i.is-mid { background: var(--g-gl); }
+.pg-meter i.is-low { background: var(--bad); }
+
+.pg-recent { list-style: none; margin-top: 16px; }
+.pg-recent li {
+  display: grid;
+  grid-template-columns: 32px 34px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.pg-recent-mark { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
+.pg-recent-mark.is-ok { background: #BFEFE2; color: var(--ok-ink); }
+.pg-recent-mark.is-bad { background: #FFD3C8; color: var(--bad-ink); }
+.pg-recent-letter { font-size: 22px; font-weight: 900; }
+.pg-recent-saw { color: var(--ink-2); font-size: 14px; }
+.pg-recent-time { color: var(--ink-2); font-size: 13px; }
+
+@media (max-width: 980px) {
+  .pg-summary { grid-template-columns: repeat(2, 1fr); }
+  .pg-stat:nth-child(3) { border-left: 0; }
+  .pg-map { grid-template-columns: repeat(7, 1fr); }
+  .pg-two { grid-template-columns: 1fr; }
+}

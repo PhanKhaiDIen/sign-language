@@ -1,14 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, RefreshCw, Target, TrendingUp, Award, CheckCircle2, XCircle, Zap, Activity } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, ArrowRight, CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
 import { fetchPracticeStats } from '../services/api';
-import '../assets/styles/ProgressPage.css';
+import { LETTERS } from '../utils/handFeatures';
+import { edgeClass } from '../utils/letters';
+import { useDeal, useTiltAll } from '../motion/motion';
+import './ProgressPage.css';
+
+function bucket(acc) {
+  if (acc >= 80) return 'good';
+  if (acc >= 50) return 'mid';
+  return 'low';
+}
 
 export default function ProgressPage() {
   const { token } = useAuth();
+  const { t, lang } = useI18n();
+  const scope = useRef(null);
   const [stats, setStats] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  useDeal(scope);
+  useTiltAll(scope);
 
   const loadStats = useCallback(() => {
     setLoading(true);
@@ -21,188 +36,127 @@ export default function ProgressPage() {
 
   useEffect(() => {
     let ignore = false;
-
     fetchPracticeStats(token)
-      .then(data => {
-        if (!ignore) setStats(data);
-      })
-      .catch(err => {
-        if (!ignore) setError(err.message);
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
-      });
-
-    return () => {
-      ignore = true;
-    };
+      .then(data => { if (!ignore) setStats(data); })
+      .catch(err => { if (!ignore) setError(err.message); })
+      .finally(() => { if (!ignore) setLoading(false); });
+    return () => { ignore = true; };
   }, [token]);
 
-  const weakestLabels = useMemo(() => {
-    return (stats?.byLabel || []).filter(item => item.attempts > 0).slice(0, 6);
-  }, [stats]);
-
   const summary = stats?.summary || { attempts: 0, correct: 0, accuracy: 0, avgDistance: null };
+  const byLetter = useMemo(() => {
+    const m = {};
+    (stats?.byLabel || []).forEach(r => { m[r.targetLabel] = r; });
+    return m;
+  }, [stats]);
+  const weakest = (stats?.byLabel || []).filter(r => r.attempts > 0).slice(0, 6);
+  const recent = stats?.recent || [];
+  const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
 
   return (
-    <main className="progress-page">
-      {/* HEADER SECTION */}
-      <section className="progress-header">
-        <div className="header-title-block">
-          <div className="progress-badge">
-            <TrendingUp size={14} />
-            Hành trình học tập
-          </div>
-          <h1>Thống Kê Tiến Độ</h1>
-          <p>Phân tích hiệu suất luyện tập và nhận diện các ký hiệu cần cải thiện.</p>
+    <div className="page pg" ref={scope}>
+      <div className="wb-head" data-deal>
+        <div>
+          <h1>{t('progress.title')}</h1>
+          <p className="pg-lead">{t('progress.lead')}</p>
         </div>
-        <button 
-          type="button" 
-          className="btn-refresh glass-panel" 
-          onClick={loadStats} 
-          disabled={loading}
-        >
-          <RefreshCw size={16} className={loading ? 'spin' : ''} />
-          <span>Làm mới dữ liệu</span>
+        <button className="btn btn-sm" onClick={loadStats} disabled={loading}>
+          <RefreshCw size={16} className={loading ? 'wb-spin' : ''} aria-hidden="true" /> {t('progress.refresh')}
         </button>
+      </div>
+
+      {error && <p className="error-note" role="alert" data-deal><AlertCircle size={18} aria-hidden="true" /> {error}</p>}
+
+      <section className="pg-summary paper" data-deal data-tilt>
+        {[
+          [t('progress.attempts'), summary.attempts],
+          [t('progress.correct'), summary.correct],
+          [t('progress.accuracy'), `${summary.accuracy}%`],
+          [t('progress.avgDistance'), summary.avgDistance != null ? Number(summary.avgDistance).toFixed(3) : '—'],
+        ].map(([label, value]) => (
+          <div key={label} className="pg-stat">
+            <span className="label">{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
       </section>
 
-      {error && (
-        <div className="progress-error-banner">
-          <XCircle size={18} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* STATS OVERVIEW GRID */}
-      <section className="summary-grid">
-        <div className="summary-card glass-panel card-blue">
-          <div className="card-header-icon">
-            <Activity size={20} />
-          </div>
-          <div className="card-info">
-            <span>Tổng lượt luyện</span>
-            <strong>{summary.attempts}</strong>
-          </div>
-        </div>
-
-        <div className="summary-card glass-panel card-green">
-          <div className="card-header-icon">
-            <CheckCircle2 size={20} />
-          </div>
-          <div className="card-info">
-            <span>Ký hiệu đúng</span>
-            <strong>{summary.correct}</strong>
-          </div>
-        </div>
-
-        <div className="summary-card glass-panel card-purple">
-          <div className="card-header-icon">
-            <Award size={20} />
-          </div>
-          <div className="card-info">
-            <span>Độ chính xác trung bình</span>
-            <strong>{summary.accuracy}%</strong>
-          </div>
-        </div>
-
-        <div className="summary-card glass-panel card-orange">
-          <div className="card-header-icon">
-            <Zap size={20} />
-          </div>
-          <div className="card-info">
-            <span>Sai số khớp trung bình (Distance)</span>
-            <strong>
-              {summary.avgDistance !== null && summary.avgDistance !== undefined
-                ? Number(summary.avgDistance).toFixed(4)
-                : 'N/A'}
-            </strong>
-          </div>
+      <section data-deal>
+        <h2 className="pg-h2">{t('progress.mapTitle')}</h2>
+        <div className="pg-map">
+          {LETTERS.map(l => {
+            const r = byLetter[l];
+            const tried = r && r.attempts > 0;
+            const b = tried ? bucket(r.accuracy) : 'none';
+            return (
+              <Link
+                key={l}
+                to={`/practice?letter=${l}`}
+                className={`pg-cell is-${b} ${edgeClass(l)}`}
+                style={{ '--fill': tried ? r.accuracy / 100 : 0 }}
+                aria-label={`${l}: ${tried ? `${r.accuracy}%, ${t('progress.timesRight', { c: r.correct, n: r.attempts })}` : t('progress.notTried')}`}
+              >
+                <span className="pg-cell-fill" aria-hidden="true" />
+                <span className="pg-cell-letter">{l}</span>
+                <span className="pg-cell-meta">
+                  {b === 'good' && <CheckCircle2 size={14} aria-hidden="true" />}
+                  {b === 'low' && <XCircle size={14} aria-hidden="true" />}
+                  {tried ? `${r.accuracy}%` : t('progress.notTried')}
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      {/* DETAILS SECTION */}
-      <section className="progress-layout">
-        
-        {/* WEAKEST LETTERS LIST */}
-        <div className="progress-panel glass-panel">
-          <div className="panel-title">
-            <Target size={18} className="icon-target" />
-            <h2>Cần Luyện Tập Thêm</h2>
-          </div>
-          <p className="panel-subtitle">Các ký hiệu có tỉ lệ chính xác chưa cao của bạn.</p>
-
-          {weakestLabels.length === 0 ? (
-            <div className="empty-state">
-              <p>Chưa có dữ liệu phân tích. Hãy vào phòng luyện tập và thử vài lượt trước nhé!</p>
-            </div>
+      <section className="pg-two">
+        <div className="pg-panel paper" data-deal data-tilt>
+          <h2>{t('progress.weakTitle')}</h2>
+          {weakest.length === 0 ? (
+            <p className="pg-empty">{t('progress.weakEmpty')}</p>
           ) : (
-            <div className="label-list">
-              {weakestLabels.map(item => (
-                <div className="label-row" key={item.targetLabel}>
-                  <div className="label-meta">
-                    <div className="char-badge">{item.targetLabel}</div>
-                    <div className="label-attempts">
-                      <strong>{item.correct}</strong>/{item.attempts} lần đúng
+            <ul className="pg-weak">
+              {weakest.map(r => (
+                <li key={r.targetLabel}>
+                  <span className={`tile pg-weak-tile ${edgeClass(r.targetLabel)}`}>{r.targetLabel}</span>
+                  <div className="pg-weak-body">
+                    <div className="pg-weak-top">
+                      <span>{t('progress.timesRight', { c: r.correct, n: r.attempts })}</span>
+                      <strong>{r.accuracy}%</strong>
                     </div>
+                    <div className="pg-meter"><i style={{ width: `${r.accuracy}%` }} className={`is-${bucket(r.accuracy)}`} /></div>
                   </div>
-                  
-                  <div className="label-meter-wrapper">
-                    <div className="label-meter">
-                      <div 
-                        className="label-meter-fill" 
-                        style={{ 
-                          width: `${item.accuracy}%`,
-                          background: item.accuracy < 50 
-                            ? 'linear-gradient(90deg, #ef4444, #f97316)' 
-                            : 'linear-gradient(90deg, #f59e0b, #10b981)'
-                        }} 
-                      />
-                    </div>
-                    <span className="label-accuracy-text">{item.accuracy}%</span>
-                  </div>
-                </div>
+                  <Link className="btn btn-ghost btn-sm" to={`/practice?letter=${r.targetLabel}`}>
+                    {t('progress.practiceIt')} <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
 
-        {/* RECENT SESSIONS */}
-        <div className="progress-panel glass-panel">
-          <div className="panel-title">
-            <BarChart3 size={18} className="icon-chart" />
-            <h2>Nhật Ký Gần Đây</h2>
-          </div>
-          <p className="panel-subtitle">Lịch sử đánh giá thời gian thực từ camera.</p>
-
-          {(stats?.recent || []).length === 0 ? (
-            <div className="empty-state">
-              <p>Chưa ghi nhận lượt thực hiện nào gần đây.</p>
-            </div>
+        <div className="pg-panel paper" data-deal data-tilt>
+          <h2>{t('progress.recentTitle')}</h2>
+          {recent.length === 0 ? (
+            <p className="pg-empty">{t('progress.recentEmpty')}</p>
           ) : (
-            <div className="recent-list">
-              {stats.recent.map((item, index) => (
-                <div className={`recent-row ${item.isCorrect ? 'correct' : 'wrong'}`} key={`${item.createdAt}-${index}`}>
-                  <div className="recent-info">
-                    <div className="recent-char-box">{item.targetLabel}</div>
-                    <div className="recent-details">
-                      <span className="recent-predict">Nhận diện: <strong>{item.predictedLabel || 'N/A'}</strong></span>
-                      <span className="recent-time">
-                        {item.createdAt ? new Date(item.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : 'Vừa xong'}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <span className={`status-badge ${item.isCorrect ? 'correct' : 'wrong'}`}>
-                    {item.isCorrect ? 'Chính xác' : 'Chưa đúng'}
+            <ul className="pg-recent">
+              {recent.map((r, i) => (
+                <li key={`${r.createdAt}-${i}`}>
+                  <span className={`pg-recent-mark ${r.isCorrect ? 'is-ok' : 'is-bad'}`}>
+                    {r.isCorrect ? <CheckCircle2 size={18} aria-hidden="true" /> : <XCircle size={18} aria-hidden="true" />}
                   </span>
-                </div>
+                  <strong className="pg-recent-letter">{r.targetLabel}</strong>
+                  <span className="pg-recent-saw">{t('progress.saw', { l: r.predictedLabel })}</span>
+                  <time className="pg-recent-time" dateTime={r.createdAt}>
+                    {r.createdAt ? new Date(r.createdAt).toLocaleString(locale, { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''}
+                  </time>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
-
       </section>
-    </main>
+    </div>
   );
 }

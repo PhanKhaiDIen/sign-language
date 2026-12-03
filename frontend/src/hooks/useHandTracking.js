@@ -1,5 +1,10 @@
 import { useRef, useEffect } from 'react';
 
+// Điện thoại/máy tính bảng: màn hình cảm ứng, không có chuột
+function isTouchDevice() {
+    return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+}
+
 // Bật webcam + MediaPipe Hands, gọi onResults(results) cho mỗi frame.
 // MediaPipe được nạp qua <script> trong index.html (window.Hands, window.Camera).
 export function useHandTracking({ videoRef, onResults }) {
@@ -14,6 +19,7 @@ export function useHandTracking({ videoRef, onResults }) {
         if (!video || !window.Hands || !window.Camera) return;
 
         let closed = false;
+        const mobile = isTouchDevice();
 
         const hands = new window.Hands({
             locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
@@ -21,7 +27,8 @@ export function useHandTracking({ videoRef, onResults }) {
 
         hands.setOptions({
             maxNumHands: 2,
-            modelComplexity: 1,
+            // Model nhẹ trên điện thoại để giữ tốc độ khung hình
+            modelComplexity: mobile ? 0 : 1,
             minDetectionConfidence: 0.35,
             minTrackingConfidence: 0.40,
         });
@@ -39,8 +46,10 @@ export function useHandTracking({ videoRef, onResults }) {
                     // hands đã bị close giữa chừng khi unmount
                 }
             },
-            width: 1280,
-            height: 720,
+            // Điện thoại: độ phân giải thấp hơn cho nhẹ. Điện thoại cầm dọc sẽ trả về khung dọc;
+            // extractFeatures/drawHands tự xử lý tỉ lệ nên không bị méo.
+            width: mobile ? 640 : 1280,
+            height: mobile ? 480 : 720,
         });
 
         camera.start();
