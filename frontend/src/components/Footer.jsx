@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Mail, Phone } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { USE_MOCK } from '../services/api';
 import './Footer.css';
 
 function GithubIcon() {
@@ -30,6 +31,7 @@ export default function Footer() {
           <p className="foot-word">FingSpell</p>
           <p className="foot-about">{t('footer.about')}</p>
           <p className="foot-by">{t('footer.by')}</p>
+          {USE_MOCK && <p className="footer-demo">{t('footer.demo')}</p>}
         </div>
 
         <div className="foot-col">

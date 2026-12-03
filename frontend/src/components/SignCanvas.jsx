@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CloudUpload, Download, FileUp, RefreshCcw, Trash2, Undo2, X } from 'lucide-react';
 import { useHandTracking } from '../hooks/useHandTracking';
-import { uploadTrainingSamples } from '../services/api';
+import { fetchTrainingSamples, uploadTrainingSamples } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { useI18n } from '../i18n/I18nContext';
+import { errText, useI18n } from '../i18n/I18nContext';
 import {
   CONTROL_LABELS, FEATURE_LENGTH, LETTERS,
   drawHands, extractFeatures, hasHands, isValidSample,
@@ -16,6 +16,7 @@ import './SignCanvas.css';
 const HOLD_FRAMES = 15;   // số frame CÓ TAY được lấy trung bình thành 1 mẫu
 const ALL_LABELS = [...LETTERS, ...CONTROL_LABELS];
 const STORAGE_KEY = 'signDataset';
+const NO_HAND_MS = 8000;  // ghi quá lâu mà chưa đủ khung có tay thì tự huỷ
 
 function loadDataset() {
   try {
@@ -46,6 +47,7 @@ export default function SignCanvas() {
   const [countdown, setCountdown] = useState(0);
   const [bufferCount, setBufferCount] = useState(0);
   const [dataset, setDataset] = useState(loadDataset);
+  // Chuỗi từ server, hoặc [key, vars] để dịch lúc render
   const [syncStatus, setSyncStatus] = useState('');
   const [syncing, setSyncing] = useState(false);
   const { token } = useAuth();
@@ -60,17 +62,24 @@ export default function SignCanvas() {
     } catch {
       if (!storageWarnedRef.current) {
         storageWarnedRef.current = true;
-        alert('localStorage is full. Download dataset.json or sync to the server before reloading.');
+        alert(t('canvas.storageFull'));
       }
     }
-  }, [dataset]);
+  }, [dataset, t]);
+
+  const datasetRef = useRef(dataset);
+  useEffect(() => { datasetRef.current = dataset; }, [dataset]);
 
   // Refs dùng trong vòng lặp frame realtime (MediaPipe)
   const captureBuffer = useRef([]);
   const recordingRef = useRef(false);
   const recordingLabelRef = useRef(LETTERS[0]);
   const countdownTimerRef = useRef(null);
-  useEffect(() => () => clearInterval(countdownTimerRef.current), []);
+  const timeoutRef = useRef(null);
+  useEffect(() => () => {
+    clearInterval(countdownTimerRef.current);
+    clearTimeout(timeoutRef.current);
+  }, []);
 
   const onResults = useCallback((results) => {
     const canvas = canvasRef.current;
@@ -88,20 +97,25 @@ export default function SignCanvas() {
       const avg = new Array(FEATURE_LENGTH).fill(0);
       frames.forEach(f => f.forEach((v, i) => { avg[i] += v / frames.length; }));
 
+      const l = recordingLabelRef.current;
+      const n = datasetRef.current.filter(s => s.label === l).length + 1;
+      clearTimeout(timeoutRef.current);
       recordingRef.current = false;
       captureBuffer.current = [];
       setIsRecording(false);
       setBufferCount(0);
-      setDataset(prev => [...prev, { label: recordingLabelRef.current, features: avg }]);
+      setDataset(prev => [...prev, { label: l, features: avg }]);
+      setSyncStatus(['canvas.saved', { l, n }]);
     }
   }, []);
 
-  useHandTracking({ videoRef, onResults });
+  const camStatus = useHandTracking({ videoRef, onResults });
 
   const busy = isRecording || countdown > 0;
+  const canRecord = camStatus === 'live' && !busy;
 
   function startCountdownThenRecord() {
-    if (busy) return;
+    if (!canRecord) return;
     recordingLabelRef.current = label;
     let c = 3;
     setCountdown(c);
@@ -115,12 +129,31 @@ export default function SignCanvas() {
         setBufferCount(0);
         recordingRef.current = true;
         setIsRecording(true);
+        timeoutRef.current = setTimeout(() => {
+          cancelRecording();
+          setSyncStatus(['canvas.timeout']);
+        }, NO_HAND_MS);
       }
     }, 700);
   }
 
+  // Phím tắt ghi mẫu: R hoặc Enter (khi không đang chọn ô nhập/nút)
+  useEffect(() => {
+    function onKey(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (!(e.key === 'r' || e.key === 'R' || e.key === 'Enter')) return;
+      const tag = e.target instanceof HTMLElement ? e.target.tagName : '';
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(tag) || e.target?.isContentEditable) return;
+      e.preventDefault();
+      startCountdownThenRecord();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   function cancelRecording() {
     clearInterval(countdownTimerRef.current);
+    clearTimeout(timeoutRef.current);
     recordingRef.current = false;
     captureBuffer.current = [];
     setCountdown(0);
@@ -140,18 +173,18 @@ export default function SignCanvas() {
 
   async function syncToServer(replace) {
     if (dataset.length === 0) return;
-    const question = replace
-      ? `Replace the whole server dataset with the ${dataset.length} samples on this device?`
-      : `Add ${dataset.length} samples from this device to the server dataset? (duplicates if already synced)`;
-    if (!confirm(question)) return;
-
     setSyncing(true);
+    // Hỏi kèm số mẫu đang có trên server để thấy rõ "thêm lần nữa" sẽ nhân đôi
+    const server = await fetchTrainingSamples().catch(() => null);
+    const vars = { s: server?.length ?? '?', n: dataset.length };
+    if (!confirm(t(replace ? 'canvas.replaceQ' : 'canvas.appendQ', vars))) { setSyncing(false); return; }
+
     setSyncStatus('…');
     try {
       const result = await uploadTrainingSamples(dataset, token, { replace });
       setSyncStatus(result.message);
     } catch (err) {
-      setSyncStatus(err.message);
+      setSyncStatus(errText(t, err));
     } finally {
       setSyncing(false);
     }
@@ -167,15 +200,15 @@ export default function SignCanvas() {
       try {
         const importedData = JSON.parse(e.target.result);
         if (!Array.isArray(importedData)) {
-          alert('Invalid JSON: expected an array of samples.');
+          setSyncStatus(['canvas.importBad']);
           return;
         }
         const valid = importedData.filter(isValidSample);
         const skipped = importedData.length - valid.length;
         setDataset(prev => [...prev, ...valid]);
-        alert(`Imported ${valid.length} samples` + (skipped ? `, skipped ${skipped} invalid.` : '.'));
+        setSyncStatus(['canvas.imported', { n: valid.length, k: skipped }]);
       } catch (error) {
-        alert('Could not read JSON: ' + error.message);
+        setSyncStatus(['canvas.importFail', { e: error.message }]);
       } finally {
         input.value = '';
       }
@@ -184,7 +217,7 @@ export default function SignCanvas() {
   }
 
   function clearDataset() {
-    if (!confirm('Clear all samples on this device? The server is not affected.')) return;
+    if (!confirm(t('canvas.clearQ', { n: dataset.length }))) return;
     setDataset([]);
   }
 
@@ -192,7 +225,8 @@ export default function SignCanvas() {
   function undoLastSample() {
     if (dataset.length === 0) return;
     const last = dataset[dataset.length - 1];
-    if (!confirm(`Remove the last sample ("${last.label}")?`)) return;
+    const n = dataset.filter(s => s.label === last.label).length;
+    if (!confirm(t('canvas.undoQ', { l: last.label, n }))) return;
     setDataset(prev => prev.slice(0, -1));
   }
 
@@ -205,9 +239,9 @@ export default function SignCanvas() {
 
       <div className="wb">
         <div>
-          <CameraTray videoRef={videoRef} ref={canvasRef} loading={false}>
+          <CameraTray videoRef={videoRef} ref={canvasRef} loading={false} status={camStatus}>
             {countdown > 0 && (
-              <div className="cv-count" aria-live="assertive">
+              <div className="cv-count">
                 <span key={countdown} className="cv-count-card">{countdown}</span>
               </div>
             )}
@@ -219,7 +253,7 @@ export default function SignCanvas() {
               </div>
             )}
           </CameraTray>
-          <p className="cv-help" data-deal>{t('canvas.help')}</p>
+          <p className="cv-help" data-deal>{t('canvas.help')} {t('canvas.shortcut')}</p>
         </div>
 
         <div className="wb-side">
@@ -241,7 +275,7 @@ export default function SignCanvas() {
               ))}
             </div>
             <div className="cv-rec-actions">
-              <button className="btn btn-sun" onClick={startCountdownThenRecord} disabled={busy}>
+              <button className="btn btn-sun" onClick={startCountdownThenRecord} disabled={!canRecord}>
                 {t('canvas.record', { l: label })}
               </button>
               {busy && (
@@ -258,10 +292,10 @@ export default function SignCanvas() {
               <button className="btn btn-sm btn-ghost" onClick={() => fileInputRef.current?.click()} disabled={busy}><FileUp size={16} aria-hidden="true" /> {t('canvas.import')}</button>
               <button className="btn btn-sm btn-ghost" onClick={downloadDataset} disabled={totalSamples === 0}><Download size={16} aria-hidden="true" /> {t('canvas.download')}</button>
               <button className="btn btn-sm btn-ink" onClick={() => syncToServer(false)} disabled={busy || syncing || totalSamples === 0}><CloudUpload size={16} aria-hidden="true" /> {t('canvas.append')}</button>
-              <button className="btn btn-sm btn-ink" onClick={() => syncToServer(true)} disabled={busy || syncing || totalSamples === 0}><RefreshCcw size={16} aria-hidden="true" /> {t('canvas.replace')}</button>
+              <button className="btn btn-sm cv-danger" onClick={() => syncToServer(true)} disabled={busy || syncing || totalSamples === 0}><RefreshCcw size={16} aria-hidden="true" /> {t('canvas.replace')}</button>
               <button className="btn btn-sm cv-danger" onClick={clearDataset} disabled={busy || totalSamples === 0}><Trash2 size={16} aria-hidden="true" /> {t('canvas.clear')}</button>
             </div>
-            {syncStatus && <p className="cv-sync" role="status">{syncStatus}</p>}
+            <p className="cv-sync" role="status">{Array.isArray(syncStatus) ? t(...syncStatus) : syncStatus}</p>
           </div>
         </div>
       </div>

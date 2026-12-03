@@ -1,4 +1,14 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
+
+// Cùng phiên bản với <script> hands.js trong index.html, nếu lệch thì model không khớp
+const HANDS_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240';
+
+// Thiếu thư viện (CDN lỗi) → 'error'; http trên điện thoại không có getUserMedia → 'insecure'
+function envStatus() {
+    if (!window.Hands || !window.Camera) return 'error';
+    if (!navigator.mediaDevices?.getUserMedia) return 'insecure';
+    return 'starting';
+}
 
 // Điện thoại/máy tính bảng: màn hình cảm ứng, không có chuột
 function isTouchDevice() {
@@ -7,8 +17,11 @@ function isTouchDevice() {
 
 // Bật webcam + MediaPipe Hands, gọi onResults(results) cho mỗi frame.
 // MediaPipe được nạp qua <script> trong index.html (window.Hands, window.Camera).
+// Trả về trạng thái camera: 'starting' | 'live' | 'denied' | 'nocam' | 'insecure' | 'error'.
 export function useHandTracking({ videoRef, onResults }) {
     const onResultsRef = useRef(onResults);
+    const liveRef = useRef(false);
+    const [status, setStatus] = useState(envStatus);
 
     useEffect(() => {
         onResultsRef.current = onResults;
@@ -16,13 +29,14 @@ export function useHandTracking({ videoRef, onResults }) {
 
     useEffect(() => {
         const video = videoRef.current;
-        if (!video || !window.Hands || !window.Camera) return;
+        // Không chạy camera_utils khi thiếu điều kiện (tránh cả alert tiếng Anh của nó)
+        if (!video || envStatus() !== 'starting') return;
 
         let closed = false;
         const mobile = isTouchDevice();
 
         const hands = new window.Hands({
-            locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
+            locateFile: f => `${HANDS_CDN}/${f}`
         });
 
         hands.setOptions({
@@ -34,7 +48,9 @@ export function useHandTracking({ videoRef, onResults }) {
         });
 
         hands.onResults((results) => {
-            if (!closed) onResultsRef.current(results);
+            if (closed) return;
+            if (!liveRef.current) { liveRef.current = true; setStatus('live'); }
+            onResultsRef.current(results);
         });
 
         const camera = new window.Camera(video, {
@@ -52,7 +68,13 @@ export function useHandTracking({ videoRef, onResults }) {
             height: mobile ? 480 : 720,
         });
 
-        camera.start();
+        camera.start().catch(e => {
+            if (closed) return;
+            const n = e?.name;
+            setStatus(n === 'NotAllowedError' || n === 'SecurityError' ? 'denied'
+                : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'nocam'
+                : 'error');
+        });
 
         return () => {
             closed = true;
@@ -62,4 +84,6 @@ export function useHandTracking({ videoRef, onResults }) {
             hands.close();
         };
     }, [videoRef]);
+
+    return status;
 }
