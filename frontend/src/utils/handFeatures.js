@@ -15,16 +15,43 @@ export function hasHands(results) {
     return (results.multiHandLandmarks?.length ?? 0) > 0;
 }
 
-// Vector 126 số: [tay trái (63) | tay phải (63)], toạ độ tính tương đối với cổ tay.
+// Bộ mẫu được ghi trên webcam laptop khung ngang 16:9 (1280×720). MediaPipe chia x cho
+// chiều rộng và y cho chiều cao khung hình, nên cùng một bàn tay trên khung dọc (điện thoại)
+// hay khung 4:3 sẽ ra số khác. Hàm này trả hệ số quy đổi về đúng hệ đơn vị của bộ mẫu:
+// lấy cạnh ngắn làm thước (như 720 của 1280×720), x/z theo cạnh dài 16:9 của thước đó.
+// Khung 16:9 ngang → hệ số (1, 1): không thay đổi gì trên laptop.
+const REF_LONG_OVER_SHORT = 16 / 9;
+
+export function aspectScale(width, height) {
+    if (!width || !height) return { sx: 1, sy: 1 };
+    const short = Math.min(width, height);
+    return {
+        sx: (width / short) / REF_LONG_OVER_SHORT,
+        sy: height / short,
+    };
+}
+
+function frameSize(results) {
+    const img = results.image;
+    return {
+        w: img?.width || img?.videoWidth || 0,
+        h: img?.height || img?.videoHeight || 0,
+    };
+}
+
+// Vector 126 số: [tay trái (63) | tay phải (63)], toạ độ tính tương đối với cổ tay,
+// đã quy đổi tỉ lệ khung hình (xem aspectScale).
 // MediaPipe gán nhãn "Left"/"Right" theo ảnh chưa lật gương, nên phải đảo lại.
 export function extractFeatures(results) {
     let leftFeat = new Array(HAND_LENGTH).fill(0);
     let rightFeat = new Array(HAND_LENGTH).fill(0);
+    const { w, h } = frameSize(results);
+    const { sx, sy } = aspectScale(w, h);
 
     results.multiHandLandmarks?.forEach((lm, i) => {
         const handedness = results.multiHandedness?.[i]?.label;
         const wrist = lm[0];
-        const norm = lm.flatMap(p => [p.x - wrist.x, p.y - wrist.y, p.z - wrist.z]);
+        const norm = lm.flatMap(p => [(p.x - wrist.x) * sx, (p.y - wrist.y) * sy, (p.z - wrist.z) * sx]);
         if (handedness === 'Left') rightFeat = norm;
         else leftFeat = norm;
     });
@@ -69,6 +96,13 @@ export function knnPredict(features, dataset, k = KNN_K, threshold = DIST_THRESH
 
 // Vẽ frame camera (lật gương) và khung xương bàn tay lên canvas
 export function drawHands(canvas, results, colors) {
+    // Canvas theo đúng tỉ lệ khung camera (dọc trên điện thoại) để hình không bị méo;
+    // CSS object-fit: cover lo phần khớp vào khay.
+    const { w, h } = frameSize(results);
+    if (w && h && (canvas.width !== w || canvas.height !== h)) {
+        canvas.width = w;
+        canvas.height = h;
+    }
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
 

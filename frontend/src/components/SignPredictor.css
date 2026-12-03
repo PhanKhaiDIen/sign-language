@@ -1,0 +1,94 @@
+.pd-card {
+  height: 320px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-2);
+}
+.pd-letter {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: clamp(120px, 12vw, 170px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.pd-letter.is-empty { color: #D3C8B2; }
+.pd-letter.is-word { font-size: 56px; letter-spacing: -0.02em; }
+.pd-pending { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+
+.pd-back { box-shadow: var(--sh-2); }
+.pd-typed {
+  height: 100%;
+  border-radius: var(--r-card);
+  background: var(--ok);
+  color: var(--ok-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.pd-typed strong { font-size: 32px; font-weight: 900; letter-spacing: -0.02em; }
+
+.pd-text { padding: 20px 24px; }
+.pd-output {
+  margin-top: 10px;
+  min-height: 96px;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: .04em;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.pd-ph { font-size: 16px; font-weight: 600; letter-spacing: 0; color: #7A7F8F; }
+.pd-caret {
+  display: inline-block;
+  width: 3px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: -0.12em;
+  background: var(--accent);
+  animation: pd-blink 1s steps(1) infinite;
+}
+@keyframes pd-blink { 50% { opacity: 0; } }
+.pd-actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+.pd-hints { padding: 4px 4px 0; color: var(--on-ground-2); font-size: 14px; }
+.pd-hints-title { color: var(--on-ground); font-weight: 800; margin-bottom: 8px; }
+.pd-hints ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+kbd {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 12px/1.6 var(--font);
+  box-shadow: 0 1px 1px rgba(58, 44, 24, .3), 0 3px 6px -3px rgba(58, 44, 24, .6);
+}
+
+/* Điện thoại: khay vuông, thẻ chữ ngang, văn bản vẫn thấy được không cần cuộn */
+@media (max-width: 720px) {
+  .pd-page .wb-tray { aspect-ratio: 1 / 1; }
+  .pd-card {
+    height: 120px;
+    padding: 20px 18px 14px;
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: 16px;
+  }
+  .pd-letter { grid-row: 1 / 4; font-size: 80px; }
+  .pd-letter svg { width: 56px; height: 56px; }
+  .pd-letter.is-word { font-size: 26px; }
+  .pd-card .label, .pd-pending, .pd-card .lockbar { grid-column: 2; }
+  .pd-pending { align-self: end; font-size: 13px; margin-bottom: 6px; }
+  .pd-typed { flex-direction: row; gap: 12px; }
+  .pd-typed svg { width: 40px; height: 40px; }
+  .pd-typed strong { font-size: 22px; }
+  .pd-text { padding: 16px 18px; }
+  .pd-output { font-size: 26px; min-height: 64px; }
+}

@@ -1,189 +1,103 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
 import { USE_MOCK } from '../services/api';
+import './Navbar.css';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
-  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const links = [
+    { to: '/predictor', label: t('nav.predictor') },
+    { to: '/practice', label: t('nav.practice') },
+    { to: '/progress', label: t('nav.progress') },
+    { to: '/guide', label: t('nav.guide') },
+    ...(user?.role === 'admin' ? [{ to: '/canvas', label: t('nav.canvas') }] : []),
+  ];
 
   function handleLogout() {
     logout();
+    setOpen(false);
     navigate('/login');
   }
 
-  function isActive(path) {
-    return location.pathname === path;
-  }
-
-  const baseNavLinks = [
-    { path: '/predictor', label: 'Predictor' },
-    { path: '/practice', label: 'Practice' },
-    { path: '/progress', label: 'Progress' },
-    { path: '/guide', label: 'Hướng dẫn' },
-  ];
-
-  // Chỉ admin mới thấy link "Ghi mẫu" (trang SignCanvas)
-  const navLinks = user?.role === 'admin'
-    ? [...baseNavLinks, { path: '/canvas', label: 'Ghi mẫu' }]
-    : baseNavLinks;
-
   return (
-    <header style={{
-      width: '100%',
-      display: 'flex',
-      justifyContent: 'center',
-      padding: '16px 24px',
-      position: 'sticky',
-      top: 0,
-      zIndex: 50,
-    }}>
-      <nav style={{
-        width: '100%',
-        maxWidth: 1280,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '10px 20px',
-        borderRadius: 16,
-        background: 'rgba(20, 20, 24, 0.6)',
-        backdropFilter: 'blur(16px)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        fontFamily: "'Segoe UI', sans-serif",
-      }}>
-        {/* Logo */}
-        <Link to="/" style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          textDecoration: 'none',
-        }}>
-          <span style={{ fontSize: 22 }}>🤟</span>
-          <span style={{
-            color: '#F5E6C8',
-            fontWeight: 800,
-            fontSize: 16,
-            letterSpacing: 0.3,
-          }}>
-            Fingerspelling
-          </span>
-          {USE_MOCK && (
-            <span
-              title="Đang chạy chế độ mock: dữ liệu lưu trong localStorage, không gọi backend"
-              style={{
-                padding: '2px 8px',
-                borderRadius: 999,
-                fontSize: 10,
-                fontWeight: 800,
-                letterSpacing: 0.5,
-                color: '#0a0a0d',
-                background: '#fbbf24',
-              }}
-            >
-              MOCK
-            </span>
-          )}
+    <header className={`nav ${scrolled ? 'is-scrolled' : ''}`}>
+      <a href="#main" className="visually-hidden">Skip to content</a>
+      <div className="nav-inner">
+        <Link to="/" className="nav-logo" onClick={() => setOpen(false)}>
+          <span className="nav-logo-card" aria-hidden="true"><b>F</b></span>
+          <span className="nav-logo-word">FingSpell</span>
+          {USE_MOCK && <span className="nav-mock" title={t('nav.mockTitle')}>MOCK</span>}
         </Link>
 
-        {/* Nav links */}
-        <div style={{ display: 'flex', gap: 6 }}>
-          {navLinks.map(link => (
-            <Link
-              key={link.path}
-              to={link.path}
-              style={{
-                padding: '8px 16px',
-                borderRadius: 999,
-                fontSize: 13,
-                fontWeight: 600,
-                textDecoration: 'none',
-                color: isActive(link.path) ? '#0a0a0d' : '#cbd5e1',
-                background: isActive(link.path) ? '#F5E6C8' : 'transparent',
-                transition: 'all 0.2s',
-              }}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </div>
+        <button
+          className="nav-toggle"
+          aria-label={t('nav.menu')}
+          aria-expanded={open}
+          onClick={() => setOpen(o => !o)}
+        >
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
 
-        {/* User area */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {user ? (
-            <>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '6px 14px',
-                borderRadius: 999,
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.08)',
-              }}>
-                <div style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #F5E6C8, #d4b982)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 11,
-                  fontWeight: 800,
-                  color: '#0a0a0d',
-                }}>
-                  {user.username?.[0]?.toUpperCase()}
-                </div>
-                <span style={{ color: '#e2e8f0', fontSize: 13, fontWeight: 600 }}>
-                  {user.username}
-                </span>
-              </div>
-              <button
-                onClick={handleLogout}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: 999,
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  background: 'rgba(239, 68, 68, 0.08)',
-                  color: '#fca5a5',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  transition: 'background 0.2s',
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.08)'}
+        <div className={`nav-panel ${open ? 'is-open' : ''}`}>
+          <nav className="nav-links" aria-label="Primary">
+            {links.map(l => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                className={({ isActive }) => `nav-tab ${isActive ? 'is-active' : ''}`}
+                onClick={() => setOpen(false)}
               >
-                Đăng xuất
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" style={{
-                padding: '8px 16px',
-                borderRadius: 999,
-                fontSize: 13,
-                fontWeight: 600,
-                textDecoration: 'none',
-                color: '#cbd5e1',
-              }}>
-                Đăng nhập
-              </Link>
-              <Link to="/register" style={{
-                padding: '8px 18px',
-                borderRadius: 999,
-                fontSize: 13,
-                fontWeight: 700,
-                textDecoration: 'none',
-                color: '#0a0a0d',
-                background: '#F5E6C8',
-              }}>
-                Đăng ký
-              </Link>
-            </>
-          )}
+                {l.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="nav-tools">
+            <div className="nav-lang" role="group" aria-label={t('nav.lang')}>
+              {['vi', 'en'].map(code => (
+                <button
+                  key={code}
+                  className={lang === code ? 'is-on' : ''}
+                  aria-pressed={lang === code}
+                  onClick={() => setLang(code)}
+                >
+                  {code.toUpperCase()}
+                </button>
+              ))}
+            </div>
+
+            {user ? (
+              <div className="nav-user">
+                <span className="nav-avatar" aria-hidden="true">{user.username?.[0]?.toUpperCase()}</span>
+                <span className="nav-name">{user.username}</span>
+                <button className="nav-icon" onClick={handleLogout} aria-label={t('nav.logout')} title={t('nav.logout')}>
+                  <LogOut size={18} />
+                </button>
+              </div>
+            ) : (
+              <div className="nav-auth">
+                <Link to="/login" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>{t('nav.login')}</Link>
+                <Link to="/register" className="btn btn-sm" onClick={() => setOpen(false)}>{t('nav.register')}</Link>
+              </div>
+            )}
+          </div>
         </div>
-      </nav>
+      </div>
     </header>
   );
 }

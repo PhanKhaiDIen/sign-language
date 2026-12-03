@@ -1,129 +1,83 @@
-import { Camera, CheckCircle2, Hand, Lightbulb, Monitor, Move3D, Sparkles } from 'lucide-react';
-import '../assets/styles/GuidePage.css';
-
-const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-
-const controlSigns = [
-  { label: 'space', description: 'Thêm khoảng trắng khi ghép câu.' },
-  { label: 'delete', description: 'Xóa ký tự cuối cùng trong văn bản.' },
-  { label: 'idle', description: 'Tư thế nghỉ, không nhập ký tự.' },
-];
-
-const setupTips = [
-  {
-    icon: <Camera size={20} />,
-    title: 'Đặt camera ngang tầm tay',
-    description: 'Giữ bàn tay nằm gọn trong khung hình và cách camera khoảng 40-70 cm.',
-  },
-  {
-    icon: <Lightbulb size={20} />,
-    title: 'Dùng ánh sáng đều',
-    description: 'Tránh để nguồn sáng mạnh phía sau tay vì landmark sẽ dễ bị mất nét.',
-  },
-  {
-    icon: <Hand size={20} />,
-    title: 'Giữ tư thế ổn định',
-    description: 'Khi luyện tập, giữ ký hiệu khoảng một giây để hệ thống khóa kết quả.',
-  },
-  {
-    icon: <Monitor size={20} />,
-    title: 'Dùng nền đơn giản',
-    description: 'Nền ít chi tiết giúp MediaPipe nhận diện bàn tay ổn định hơn.',
-  },
-];
-
-const practiceSteps = [
-  'Mở trang Predictor và cho phép trình duyệt truy cập webcam.',
-  'Đưa tay vào vùng camera, làm đúng hình dạng chữ cái trong bảng ASL.',
-  'Giữ yên tay cho đến khi thanh xác nhận đầy, ký tự sẽ được nhập tự động.',
-  'Dùng Backspace để xóa nhanh hoặc Esc để hủy ký tự đang chờ xác nhận.',
-];
+import { useRef } from 'react';
+import { Camera, Hand, Lightbulb, Monitor } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
+import { useDeal, useTilt, useTiltAll } from '../motion/motion';
+import { LETTERS, CONTROL_LABELS } from '../utils/handFeatures';
+import FlipTile from '../components/FlipTile';
+import './GuidePage.css';
 
 export default function GuidePage() {
+  const { t } = useI18n();
+  const scope = useRef(null);
+  const chartRef = useRef(null);
+  useDeal(scope);
+  useTilt(chartRef, { max: 6, lift: 20 });
+  useTiltAll(scope);
+
+  const tips = [
+    { icon: Camera, title: t('guide.tip1'), desc: t('guide.tip1d') },
+    { icon: Lightbulb, title: t('guide.tip2'), desc: t('guide.tip2d') },
+    { icon: Hand, title: t('guide.tip3'), desc: t('guide.tip3d') },
+    { icon: Monitor, title: t('guide.tip4'), desc: t('guide.tip4d') },
+  ];
+  const steps = [t('guide.s1'), t('guide.s2'), t('guide.s3'), t('guide.s4')];
+
   return (
-    <main className="guide-page">
+    <div className="page guide" ref={scope}>
       <section className="guide-hero">
-        <div className="guide-hero-copy">
-          <div className="guide-badge">
-            <Sparkles size={14} />
-            <span>ASL Practice Guide</span>
-          </div>
-          <h1>Bảng chữ cái ASL và cách luyện tập</h1>
-          <p>
-            Tham khảo hình dạng bàn tay, chuẩn bị camera đúng cách và luyện từng ký hiệu trước khi dùng trang nhận diện thời gian thực.
-          </p>
-        </div>
-
-        <div className="guide-image-panel">
-          <img src="/images/guide.png" alt="Bảng chữ cái ngôn ngữ ký hiệu ASL" />
-        </div>
-      </section>
-
-      <section className="guide-section">
-        <div className="guide-section-heading">
-          <Move3D size={22} />
-          <div>
-            <h2>Chuẩn bị trước khi nhận diện</h2>
-            <p>Các điều kiện nhỏ này giúp landmark bàn tay ổn định hơn và giảm dự đoán sai.</p>
-          </div>
-        </div>
-
-        <div className="tip-grid">
-          {setupTips.map((tip) => (
-            <article className="tip-card" key={tip.title}>
-              <div className="tip-icon">{tip.icon}</div>
-              <h3>{tip.title}</h3>
-              <p>{tip.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="guide-section guide-two-column">
         <div>
-          <div className="guide-section-heading compact">
-            <CheckCircle2 size={22} />
-            <div>
-              <h2>Quy trình luyện tập</h2>
-              <p>Làm theo thứ tự này khi demo hoặc kiểm tra độ chính xác.</p>
-            </div>
-          </div>
+          <h1 data-deal>{t('guide.title')}</h1>
+          <p className="guide-lead" data-deal>{t('guide.lead')}</p>
+        </div>
+        <div className="guide-chart-wrap" data-deal>
+          <figure className="guide-chart paper card3d" ref={chartRef}>
+            <img src="/images/guide.png" alt={t('guide.imgAlt')} />
+          </figure>
+        </div>
+      </section>
 
-          <ol className="practice-list">
-            {practiceSteps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
+      <section className="guide-setup paper" data-deal data-tilt>
+        <h2>{t('guide.setupTitle')}</h2>
+        <ul className="guide-tips">
+          {tips.map(tip => (
+            <li key={tip.title}>
+              <span className="guide-tip-icon"><tip.icon size={22} aria-hidden="true" /></span>
+              <div>
+                <h3>{tip.title}</h3>
+                <p>{tip.desc}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="guide-two">
+        <div className="guide-steps" data-deal>
+          <h2>{t('guide.stepsTitle')}</h2>
+          <ol>
+            {steps.map((s, i) => <li key={i}><span>{i + 1}</span>{s}</li>)}
           </ol>
         </div>
-
-        <div className="control-panel">
-          <h2>Ký hiệu điều khiển</h2>
-          <div className="control-list">
-            {controlSigns.map((sign) => (
-              <div className="control-item" key={sign.label}>
-                <span>{sign.label}</span>
-                <p>{sign.description}</p>
-              </div>
+        <div className="guide-controls paper" data-deal data-tilt>
+          <h2>{t('guide.controlsTitle')}</h2>
+          <ul>
+            {CONTROL_LABELS.map(c => (
+              <li key={c}>
+                <span className="tile edge-ctl guide-ctl-tile">{c}</span>
+                <p>{t(`guide.${c}`)}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
-      <section className="guide-section">
-        <div className="guide-section-heading">
-          <Hand size={22} />
-          <div>
-            <h2>Danh sách chữ cái đang hỗ trợ</h2>
-            <p>Hệ thống hiện nhận diện 26 chữ cái ASL bằng bộ mẫu KNN đã đồng bộ lên server.</p>
-          </div>
-        </div>
-
-        <div className="letter-grid" aria-label="Danh sách chữ cái ASL">
-          {letters.map((letter) => (
-            <div className="letter-tile" key={letter}>{letter}</div>
-          ))}
+      <section className="guide-letters" data-deal>
+        <h2>{t('guide.lettersTitle')}</h2>
+        <p>{t('guide.lettersLead')}</p>
+        <div className="guide-tiles">
+          {LETTERS.map(l => <FlipTile key={l} letter={l} className="guide-tile" />)}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
