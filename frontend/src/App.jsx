@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AuthProvider } from './context/AuthContext';
-import { I18nProvider } from './i18n/I18nContext';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { useSmoothScroll } from './motion/motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -16,20 +16,39 @@ import ProgressPage from './pages/ProgressPage';
 import SignPredictor from './components/SignPredictor';
 import SignCanvas from './components/SignCanvas';
 
+const TITLE_KEYS = {
+  '/guide': 'nav.guide',
+  '/practice': 'nav.practice',
+  '/predictor': 'nav.predictor',
+  '/progress': 'nav.progress',
+  '/canvas': 'nav.canvas',
+  '/login': 'nav.login',
+  '/register': 'nav.register',
+};
+
 function Shell() {
   const lenisRef = useSmoothScroll();
   const { pathname } = useLocation();
+  const { t, lang } = useI18n();
+  const mainRef = useRef(null);
+  const firstRef = useRef(true);
 
-  // Sang trang mới thì về đầu trang
+  // Sang trang mới thì về đầu trang và đưa focus vào nội dung (trình đọc màn hình đọc trang mới)
   useEffect(() => {
     if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true });
     else window.scrollTo(0, 0);
+    if (firstRef.current) { firstRef.current = false; return; }
+    mainRef.current?.focus({ preventScroll: true });
   }, [pathname, lenisRef]);
+
+  useEffect(() => {
+    document.title = `${t(TITLE_KEYS[pathname] || 'meta.home')} · FingSpell`;
+  }, [pathname, lang, t]);
 
   return (
     <>
       <Navbar />
-      <main id="main" key={pathname}>
+      <main id="main" key={pathname} ref={mainRef} tabIndex={-1} style={{ outline: 'none' }}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/guide" element={<GuidePage />} />

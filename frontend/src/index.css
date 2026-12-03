@@ -11,14 +11,14 @@
   --ground: #F2EBDD;
   --ground-deep: #E6DCC8;
   --on-ground: #1E2A47;
-  --on-ground-2: #59617A;
+  --on-ground-2: #4E566E;
   --tray: #1E2638;
 
   /* Thẻ giấy */
   --paper: #FFFCF6;
   --paper-2: #F6F0E4;
   --ink: #1E2A47;
-  --ink-2: #59617A;
+  --ink-2: #4E566E;
   --line: #E5DCCB;
   --accent: #2E5E8C;
 
@@ -89,6 +89,16 @@ p { text-wrap: pretty; }
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
 }
+.skip-link:focus {
+  position: fixed; top: 12px; left: 12px; z-index: 100;
+  width: auto; height: auto; clip: auto;
+  padding: 10px 16px;
+  border-radius: var(--r-ctl);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 800;
+  box-shadow: var(--sh-2);
+}
 
 .page {
   width: 100%;
@@ -135,6 +145,7 @@ p { text-wrap: pretty; }
 .ftile-inner {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   transform-style: preserve-3d;
   transition: transform .55s var(--ease-out);
 }
@@ -152,11 +163,14 @@ p { text-wrap: pretty; }
   border-radius: 10px;
   background: var(--ink);
   color: var(--paper);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   box-shadow: var(--sh-2);
+  padding: 4px;
+  overflow: hidden;
+  text-align: center;
 }
-.ftile-back b { font-size: 1.6em; line-height: 1; }
+.ftile-back .hand { width: 62%; }
 .ftile:hover .ftile-inner, .ftile:focus-visible .ftile-inner { transform: rotateY(180deg) translateZ(10px); }
 
 /* Mép màu theo nhóm chữ: một dải in trên mặt thẻ, ôm theo góc bo */
@@ -166,6 +180,9 @@ p { text-wrap: pretty; }
 .edge-mr { --edge: var(--g-mr); }
 .edge-sz { --edge: var(--g-sz); }
 .edge-ctl { --edge: var(--g-ctl); }
+
+/* Hình bàn tay cắt từ bảng chữ cái (xem utils/letters.js handCrop) */
+.hand { display: block; background: var(--paper-2) url(/images/guide.png) no-repeat; border-radius: 12px; }
 
 /* Khay camera */
 .tray {

@@ -37,6 +37,10 @@
   color: #CBD2E4;
   font-weight: 600;
 }
+.wb-fail { padding: 24px; text-align: center; }
+.wb-fail svg { color: var(--g-gl); }
+.wb-fail strong { color: #fff; font-size: 18px; font-weight: 800; }
+.wb-fail span { max-width: 46ch; font-size: 15px; }
 .wb-spin { animation: wb-spin 1s linear infinite; }
 @keyframes wb-spin { to { transform: rotate(360deg); } }
 
@@ -55,7 +59,7 @@
   color: var(--ink);
   box-shadow: var(--sh-1);
 }
-.wb-readout span { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.wb-readout span { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .wb-readout strong { font-size: 24px; font-weight: 900; line-height: 1.15; }
 
 /* Thẻ lật */
@@ -103,11 +107,11 @@
   .wb { gap: 14px; }
   .wb-head { margin-bottom: 12px; flex-wrap: wrap; gap: 8px 12px; }
   .wb-head h1 { font-size: 28px; }
-  .wb-tray { aspect-ratio: 4 / 5; }
+  .wb-tray { aspect-ratio: 1 / 1; }
   .wb-live { top: 10px; left: 10px; padding: 3px 9px; font-size: 12px; }
   .wb-readouts { left: 10px; right: 10px; bottom: 10px; gap: 6px; }
   .wb-readout { min-width: 0; padding: 5px 10px; border-radius: 10px; }
-  .wb-readout span { font-size: 11px; }
+  .wb-readout span { font-size: 13px; }
   .wb-readout strong { font-size: 18px; }
   .wb-side { gap: 14px; }
 }

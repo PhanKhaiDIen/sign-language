@@ -40,3 +40,15 @@ export function I18nProvider({ children }) {
 export function useI18n() {
   return useContext(I18nContext);
 }
+
+// Lỗi API/mạng → câu đã dịch theo mã HTTP. ctx: 'login' | 'register' | undefined
+// eslint-disable-next-line react-refresh/only-export-components
+export function errText(t, err, ctx) {
+  const s = err?.status;
+  if (s === 0) return t('err.network');
+  if (s === 401) return t(ctx === 'login' ? 'err.login401' : 'err.session401');
+  if (s === 409) return t('err.email409');
+  if (s === 400) return t('err.invalid400');
+  if (s >= 500) return t('err.server');
+  return err?.message || String(err);
+}

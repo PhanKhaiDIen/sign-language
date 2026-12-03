@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { loginUser } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { useI18n } from '../i18n/I18nContext';
+import { errText, useI18n } from '../i18n/I18nContext';
 import AuthLayout from '../components/AuthLayout';
 
 export default function LoginPage() {
@@ -13,8 +13,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const { t } = useI18n();
+
+  if (user) return <Navigate to="/practice" replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -25,7 +27,7 @@ export default function LoginPage() {
       login(data.user, data.token);
       navigate('/practice');
     } catch (err) {
-      setError(err.message);
+      setError(errText(t, err, 'login'));
     } finally {
       setLoading(false);
     }

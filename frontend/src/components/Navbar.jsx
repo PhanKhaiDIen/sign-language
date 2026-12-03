@@ -36,12 +36,12 @@ export default function Navbar() {
 
   return (
     <header className={`nav ${scrolled ? 'is-scrolled' : ''}`}>
-      <a href="#main" className="visually-hidden">Skip to content</a>
+      <a href="#main" className="visually-hidden skip-link">{t('nav.skip')}</a>
       <div className="nav-inner">
         <Link to="/" className="nav-logo" onClick={() => setOpen(false)}>
           <span className="nav-logo-card" aria-hidden="true"><b>F</b></span>
           <span className="nav-logo-word">FingSpell</span>
-          {USE_MOCK && <span className="nav-mock" title={t('nav.mockTitle')}>MOCK</span>}
+          {USE_MOCK && import.meta.env.DEV && <span className="nav-mock" title={t('nav.mockTitle')}>MOCK</span>}
         </Link>
 
         <button
@@ -54,7 +54,7 @@ export default function Navbar() {
         </button>
 
         <div className={`nav-panel ${open ? 'is-open' : ''}`}>
-          <nav className="nav-links" aria-label="Primary">
+          <nav className="nav-links" aria-label={t('nav.primary')}>
             {links.map(l => (
               <NavLink
                 key={l.to}

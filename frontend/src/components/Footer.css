@@ -14,6 +14,7 @@
 .foot-word { color: var(--paper); font-weight: 900; font-size: 26px; letter-spacing: -0.03em; }
 .foot-about { margin-top: 10px; max-width: 46ch; }
 .foot-by { margin-top: 10px; color: var(--paper); font-weight: 600; }
+.footer-demo { margin-top: 10px; font-size: 14px; max-width: 46ch; }
 .foot-col { display: flex; flex-direction: column; gap: 10px; }
 .foot-h { color: var(--paper); font-weight: 800; margin-bottom: 4px; }
 .foot-col a {
