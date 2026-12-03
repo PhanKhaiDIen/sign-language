@@ -9,7 +9,11 @@ const HAND_LENGTH = POINTS_PER_HAND * 3;      // 63
 export const FEATURE_LENGTH = HAND_LENGTH * 2; // 126 — khớp với backend
 
 export const KNN_K = 4;
-export const DIST_THRESHOLD = 0.35;
+// Ngưỡng trên đặc trưng đã chuẩn hoá (đơn vị: cỡ bàn tay) = phân vị 97% khoảng cách tới
+// mẫu cùng nhãn gần nhất trên bộ mẫu 1303 mẫu; đổi bộ mẫu lớn thì đo lại.
+export const DIST_THRESHOLD = 2.05;
+// Bộ mẫu được nhân thêm bản xoay để chịu cổ tay nghiêng; không xoay tới mức H/U, K/P, G/Q lẫn nhau
+const AUG_ANGLES = [-20, -10, 10, 20];
 
 export function hasHands(results) {
     return (results.multiHandLandmarks?.length ?? 0) > 0;
@@ -59,25 +63,69 @@ export function extractFeatures(results) {
     return [...leftFeat, ...rightFeat];
 }
 
-function euclidean(a, b) {
-    let sum = 0;
-    for (let i = 0; i < a.length; i++) {
-        const d = a[i] - (b[i] ?? 0);
-        sum += d * d;
+// Một tay (63 số) → 42 số: bỏ z (nhiễu), chia cho cỡ bàn tay (cổ tay → gốc ngón giữa)
+// để tay gần/xa camera như nhau, và lật tay trái về hướng tay phải.
+function normHand(h, mirror) {
+    if (!h.some(v => v !== 0)) return new Array(42).fill(0);
+    const size = Math.hypot(h[27], h[28]) || 1;   // landmark 9 = gốc ngón giữa
+    const out = [];
+    for (let k = 0; k < POINTS_PER_HAND; k++) out.push((mirror ? -h[3 * k] : h[3 * k]) / size, h[3 * k + 1] / size);
+    return out;
+}
+
+// Vector 126 số thô (extractFeatures / bộ mẫu) → 84 số: [tay chính | tay phụ], đã chuẩn hoá.
+// Tay chính = tay ở ô "tay phải" nếu có, không thì tay còn lại (đã lật) — nên dùng tay nào cũng được.
+export function normalizeFeatures(f) {
+    const left = f.slice(0, HAND_LENGTH), right = f.slice(HAND_LENGTH);
+    const hasL = left.some(v => v !== 0), hasR = right.some(v => v !== 0);
+    const a = normHand(left, true), b = normHand(right, false);
+    return hasR ? [...b, ...(hasL ? a : new Array(42).fill(0))] : [...a, ...new Array(42).fill(0)];
+}
+
+// Xoay vector thô quanh cổ tay trong mặt phẳng ảnh
+export function rotateFeatures(f, deg) {
+    const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), out = [...f];
+    for (let i = 0; i < f.length; i += 3) {
+        out[i] = f[i] * c - f[i + 1] * s;
+        out[i + 1] = f[i] * s + f[i + 1] * c;
     }
-    return Math.sqrt(sum);
+    return out;
+}
+
+// Chuẩn hoá + nhân bản xoay một lần cho mỗi bộ mẫu (nhớ theo tham chiếu mảng)
+const prepared = new WeakMap();
+function prepare(dataset) {
+    let p = prepared.get(dataset);
+    if (!p) {
+        p = dataset.flatMap(s => [0, ...AUG_ANGLES].map(a => ({
+            label: s.label,
+            f: normalizeFeatures(a ? rotateFeatures(s.features, a) : s.features),
+        })));
+        prepared.set(dataset, p);
+    }
+    return p;
 }
 
 // Trả về { label, distance }. label = null nếu không có tay hoặc mẫu gần nhất quá xa.
+// dataset là bộ mẫu thô ({label, features[126]}), được chuẩn hoá bên trong.
 export function knnPredict(features, dataset, k = KNN_K, threshold = DIST_THRESHOLD) {
     if (!dataset?.length || features.every(v => v === 0)) {
         return { label: null, distance: null };
     }
 
-    const nearest = dataset
-        .map(sample => ({ label: sample.label, dist: euclidean(features, sample.features) }))
-        .sort((a, b) => a.dist - b.dist)
-        .slice(0, k);
+    // Giữ k láng giềng gần nhất bằng cách chèn, không sắp xếp cả bộ mẫu mỗi khung hình
+    const q = normalizeFeatures(features);
+    const nearest = [];
+    for (const s of prepare(dataset)) {
+        let sum = 0;
+        for (let i = 0; i < q.length; i++) { const d = q[i] - s.f[i]; sum += d * d; }
+        if (nearest.length < k || sum < nearest[nearest.length - 1].dist) {
+            nearest.push({ label: s.label, dist: sum });
+            nearest.sort((a, b) => a.dist - b.dist);
+            if (nearest.length > k) nearest.pop();
+        }
+    }
+    nearest.forEach(n => { n.dist = Math.sqrt(n.dist); });
 
     // Bỏ phiếu; hoà phiếu thì chọn nhãn có tổng khoảng cách nhỏ hơn
     const votes = {};
