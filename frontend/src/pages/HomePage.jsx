@@ -48,10 +48,14 @@ function Deck() {
       scrollTrigger: { trigger: wrapRef.current, start: 'top 20%', end: 'bottom top', scrub: true },
     });
 
+    // Chữ lớn chỉ hiện trên thẻ đang bật ra, lúc nghỉ chỉ còn chữ ở góc → quạt đọc thành FINGSPELL
     const tl = gsap.timeline({ repeat: -1, delay: 1.6, repeatDelay: 1.2 });
     cards.forEach((c, i) => {
+      const big = c.querySelector('.deck-letter');
       tl.to(c, { y: -58, z: 90, rotationZ: 0, rotationY: 0, duration: 0.42, ease: 'back.out(2)' }, i * 0.5)
-        .to(c, { ...rest(i), duration: 0.6, ease: 'expo.out' }, i * 0.5 + 0.55);
+        .to(big, { opacity: 1, duration: 0.2 }, i * 0.5)
+        .to(c, { ...rest(i), duration: 0.6, ease: 'expo.out' }, i * 0.5 + 0.55)
+        .to(big, { opacity: 0, duration: 0.25 }, i * 0.5 + 0.55);
     });
   }, { scope: wrapRef });
 
@@ -63,6 +67,7 @@ function Deck() {
           <div key={i} className={`deck-card card3d edge ${edgeClass(l)}`}>
             <span className="deck-corner">{l}</span>
             <span className="deck-letter">{l}</span>
+            <span className="deck-corner deck-corner-br">{l}</span>
           </div>
         ))}
       </div>

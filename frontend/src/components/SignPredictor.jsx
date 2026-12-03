@@ -4,7 +4,7 @@ import { useHandTracking } from '../hooks/useHandTracking';
 import { fetchTrainingSamples } from '../services/api';
 import { drawHands, extractFeatures, knnPredict } from '../utils/handFeatures';
 import { edgeClass } from '../utils/letters';
-import { useI18n } from '../i18n/I18nContext';
+import { errText, useI18n } from '../i18n/I18nContext';
 import { useDeal, useTilt, useTiltAll } from '../motion/motion';
 import { CameraTray, FlipCard, LoadError, Readouts } from './Workbench';
 import './SignPredictor.css';
@@ -26,16 +26,16 @@ export default function SignPredictor() {
   const [dataset, setDataset] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [prediction, setPrediction] = useState(null);
-  const [distance, setDistance] = useState(null);
   const [text, setText] = useState('');
   const [pendingLabel, setPendingLabel] = useState(null);
   const [pendingProgress, setPendingProgress] = useState(0);
   const [typed, setTyped] = useState(null);
+  const [speaking, setSpeaking] = useState(false);
 
   useEffect(() => {
     fetchTrainingSamples()
       .then(data => setDataset(data))
-      .catch(err => setLoadError(err.message));
+      .catch(err => setLoadError(err));
   }, []);
 
   const datasetRef = useRef(null);
@@ -67,8 +67,11 @@ export default function SignPredictor() {
     function handleKeyDown(e) {
       const target = e.target;
       const isTypingTarget = target instanceof HTMLElement &&
-        (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName) || target.isContentEditable);
+        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
       if (isTypingTarget) return;
+      // Đang chọn một nút: Space/Enter vẫn để bấm nút, Backspace/Esc vẫn là phím tắt
+      const onButton = target instanceof HTMLElement && target.tagName === 'BUTTON';
+      if (onButton && (e.key === ' ' || e.code === 'Space' || e.key === 'Enter')) return;
 
       if (e.key === 'Backspace') {
         e.preventDefault();
@@ -103,9 +106,8 @@ export default function SignPredictor() {
     const ds = datasetRef.current;
     if (!ds || ds.length === 0) return;
 
-    const { label: lb, distance: dist } = knnPredict(extractFeatures(results), ds);
+    const { label: lb } = knnPredict(extractFeatures(results), ds);
     setPrediction(lb);
-    setDistance(dist);
 
     if (!lb) {
       resetPending();
@@ -140,20 +142,25 @@ export default function SignPredictor() {
     }
   }, [commitLabel, resetPending]);
 
-  useHandTracking({ videoRef, onResults });
+  const camStatus = useHandTracking({ videoRef, onResults });
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   function speakText() {
     if (!text.trim()) return;
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang === 'vi' ? 'vi-VN' : 'en-US';
     utter.rate = 0.9;
+    utter.onstart = () => setSpeaking(true);
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utter);
   }
 
-  if (loadError) return <LoadError message={loadError} />;
+  if (loadError) return <LoadError message={errText(t, loadError)} />;
 
   const shown = prediction ?? '';
+  const typedName = typed === 'space' ? t('predictor.srSpace') : typed === 'delete' ? t('predictor.srDelete') : typed;
 
   return (
     <div className="page pd-page" ref={scope}>
@@ -162,12 +169,20 @@ export default function SignPredictor() {
       </div>
 
       <div className="wb">
-        <CameraTray videoRef={videoRef} ref={canvasRef} loading={!dataset}>
+        <CameraTray videoRef={videoRef} ref={canvasRef} loading={!dataset} status={camStatus}>
           <Readouts items={[
             { label: t('cam.sees'), value: prediction ?? t('cam.none') },
-            { label: t('cam.distance'), value: distance != null ? distance.toFixed(2) : t('cam.none') },
           ]} />
         </CameraTray>
+
+        <div className="pd-hints" data-deal>
+          <p className="pd-hints-title">{t('predictor.hintsTitle')}</p>
+          <ul>
+            <li>{t('predictor.hint1')}</li>
+            <li><kbd>Backspace</kbd> <kbd>Space</kbd> {t('predictor.hint2')}</li>
+            <li><kbd>Esc</kbd> {t('predictor.hint3')}</li>
+          </ul>
+        </div>
 
         <div className="wb-side">
           <div ref={tiltRef} data-deal>
@@ -175,13 +190,13 @@ export default function SignPredictor() {
               flipped={!!typed}
               backClass="pd-back"
               front={
-                <div className={`pd-card paper edge ${edgeClass(prediction)}`}>
+                <div className={`pd-card paper ${prediction ? `edge ${edgeClass(prediction)}` : ''}`}>
                   <span className="label">{t('predictor.result')}</span>
                   <div className={`pd-letter ${prediction ? '' : 'is-empty'} ${shown.length > 1 ? 'is-word' : ''}`}>
-                    {prediction ? shown : <Hand size={96} strokeWidth={1.5} aria-label={t('cam.none')} />}
+                    {prediction ? shown : <Hand size={96} strokeWidth={1.5} aria-hidden="true" />}
                   </div>
                   <p className="pd-pending">
-                    {pendingLabel ? t('predictor.locking', { l: pendingLabel }) : ' '}
+                    {pendingLabel ? t('predictor.locking', { l: pendingLabel }) : prediction ? ' ' : t('predictor.noHand')}
                   </p>
                   <div className="lockbar" style={{ '--p': pendingProgress }}><i /></div>
                 </div>
@@ -189,34 +204,28 @@ export default function SignPredictor() {
               back={
                 <div className="pd-typed">
                   <CheckCircle2 size={64} aria-hidden="true" />
-                  <strong>{typed ? t('predictor.typed', { l: typed }) : ''}</strong>
+                  <strong>{typed ? t('predictor.typed', { l: typedName }) : ''}</strong>
                 </div>
               }
             />
           </div>
+          <p className="visually-hidden" aria-live="polite">{typed ? t('predictor.typed', { l: typedName }) : ''}</p>
 
           <div className="pd-text paper" data-deal data-tilt>
             <span className="label">{t('predictor.textTitle')}</span>
-            <p className="pd-output" aria-live="polite">
+            <p className="pd-output">
               {text ? <>{text}<span className="pd-caret" aria-hidden="true" /></> : <span className="pd-ph">{t('predictor.placeholder')}</span>}
             </p>
             <div className="pd-actions">
-              <button className="btn btn-ink btn-sm" onClick={speakText} disabled={!text.trim()}>
-                <Volume2 size={16} aria-hidden="true" /> {t('predictor.speak')}
-              </button>
+              {canSpeak && (
+                <button className="btn btn-sm" onClick={speakText} disabled={!text.trim()} aria-pressed={speaking}>
+                  <Volume2 size={16} aria-hidden="true" /> {t(speaking ? 'predictor.speaking' : 'predictor.speak')}
+                </button>
+              )}
               <button className="btn btn-ghost btn-sm" onClick={() => setText('')} disabled={!text}>
                 <Trash2 size={16} aria-hidden="true" /> {t('predictor.clear')}
               </button>
             </div>
-          </div>
-
-          <div className="pd-hints" data-deal>
-            <p className="pd-hints-title">{t('predictor.hintsTitle')}</p>
-            <ul>
-              <li>{t('predictor.hint1')}</li>
-              <li><kbd>Backspace</kbd> <kbd>Space</kbd> {t('predictor.hint2')}</li>
-              <li><kbd>Esc</kbd> {t('predictor.hint3')}</li>
-            </ul>
           </div>
         </div>
       </div>

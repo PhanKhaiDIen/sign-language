@@ -4,15 +4,17 @@ import { CheckCircle2, RotateCcw, Shuffle, SkipForward, XCircle } from 'lucide-r
 import { useHandTracking } from '../hooks/useHandTracking';
 import { fetchTrainingSamples, savePracticeResult } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { useI18n } from '../i18n/I18nContext';
+import { errText, useI18n } from '../i18n/I18nContext';
 import { drawHands, extractFeatures, knnPredict, LETTERS } from '../utils/handFeatures';
 import { edgeClass } from '../utils/letters';
 import { gsap, reducedMotion, useDeal, useTilt } from '../motion/motion';
 import { CameraTray, FlipCard, LoadError, Readouts } from '../components/Workbench';
+import HandShape from '../components/HandShape';
 import './PracticePage.css';
 
 const CONFIRM_FRAMES = 28;   // ~1 giây ở 30fps
-const RESULT_MS = 900;       // thời gian thẻ lật hiện kết quả
+const RESULT_MS = 900;       // thời gian thẻ lật hiện kết quả đúng
+const WRONG_MS = 2200;       // kết quả sai đứng lâu hơn để kịp so tay với hình
 
 function getRandomLetter(letters, currentLetter) {
   if (letters.length <= 1) return letters[0] || 'A';
@@ -48,7 +50,6 @@ export default function PracticePage() {
   const [loadError, setLoadError] = useState(null);
   const [target, setTarget] = useState(initialLetter);
   const [prediction, setPrediction] = useState(null);
-  const [distance, setDistance] = useState(null);
   const [progress, setProgress] = useState(0);
   const [feedback, setFeedback] = useState('ready');
   const [lastSeen, setLastSeen] = useState(null);
@@ -68,7 +69,7 @@ export default function PracticePage() {
   useEffect(() => {
     fetchTrainingSamples()
       .then(data => setDataset(data))
-      .catch(err => setLoadError(err.message));
+      .catch(err => setLoadError(err));
   }, []);
 
   // Chỉ luyện những chữ cái thực sự có mẫu trong dataset
@@ -184,21 +185,16 @@ export default function PracticePage() {
 
     savePracticeResult({ targetLabel, predictedLabel: label, isCorrect, distance: distanceRef.current }, token)
       .then(() => setSaveStatus(t('practice.saved')))
-      .catch(err => setSaveStatus(t('practice.saveFail', { e: err.message })));
+      .catch(err => setSaveStatus(t('practice.saveFail', { e: errText(t, err) })));
 
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      tossToPile(isCorrect, () => {
-        if (isCorrect) {
-          nextTarget();
-        } else {
-          setFeedback('ready');
-          resetLockState();
-          dealIn();
-        }
-      });
-    }, RESULT_MS);
-  }, [nextTarget, resetLockState, token, t, tossToPile, dealIn]);
+    if (isCorrect) {
+      timerRef.current = setTimeout(() => tossToPile(true, nextTarget), RESULT_MS);
+    } else {
+      // Sai: giữ nguyên chữ cần làm, chỉ lật thẻ lại, không ném vào chồng / chia lại
+      timerRef.current = setTimeout(() => { setFeedback('ready'); resetLockState(); }, WRONG_MS);
+    }
+  }, [nextTarget, resetLockState, token, t, tossToPile]);
 
   const onResults = useCallback((results) => {
     const canvas = canvasRef.current;
@@ -211,7 +207,6 @@ export default function PracticePage() {
     const { label, distance: dist } = knnPredict(extractFeatures(results), ds);
     distanceRef.current = dist;
     setPrediction(label);
-    setDistance(dist);
 
     // Nhãn điều khiển (space/delete/idle) không tính là một lượt luyện
     const scorable = label && LETTERS.includes(label);
@@ -233,16 +228,17 @@ export default function PracticePage() {
     if (stableCountRef.current >= CONFIRM_FRAMES) commitAttempt(label);
   }, [commitAttempt]);
 
-  useHandTracking({ videoRef, onResults });
+  const camStatus = useHandTracking({ videoRef, onResults });
 
-  if (loadError) return <LoadError message={loadError} />;
+  if (loadError) return <LoadError message={errText(t, loadError)} />;
 
   const accuracy = stats.attempts > 0 ? Math.round((stats.correct / stats.attempts) * 100) : 0;
   const index = practiceLetters.indexOf(target) + 1;
   const isCorrect = feedback === 'correct';
+  const missing = LETTERS.filter(l => !practiceLetters.includes(l));
 
   return (
-    <div className="page" ref={scope}>
+    <div className="page pr-page" ref={scope}>
       <div className="wb-head" data-deal>
         <h1>{t('practice.title')}</h1>
         <div className="pr-chips">
@@ -252,10 +248,9 @@ export default function PracticePage() {
       </div>
 
       <div className="wb">
-        <CameraTray videoRef={videoRef} ref={canvasRef} loading={!dataset}>
+        <CameraTray videoRef={videoRef} ref={canvasRef} loading={!dataset} status={camStatus}>
           <Readouts items={[
             { label: t('cam.sees'), value: prediction ?? t('cam.none') },
-            { label: t('cam.distance'), value: distance != null ? distance.toFixed(2) : t('cam.none') },
           ]} />
         </CameraTray>
 
@@ -272,7 +267,10 @@ export default function PracticePage() {
                     <span className="label">{t('practice.target')}</span>
                     <span className="label">{t('practice.of', { i: index, n: practiceLetters.length })}</span>
                   </div>
-                  <div className={`pr-letter ${prediction === target ? 'is-match' : ''}`}>{target}</div>
+                  <div className={`pr-letter ${prediction === target ? 'is-match' : ''}`}>
+                    <span>{target}</span>
+                    <HandShape letter={target} className="pr-hand" />
+                  </div>
                   <p className="pr-hold">{t('practice.hold')}</p>
                   <div className="lockbar" style={{ '--p': progress }}><i /></div>
                 </div>
@@ -281,13 +279,16 @@ export default function PracticePage() {
                 <div className="pr-result">
                   {isCorrect ? <CheckCircle2 size={84} aria-hidden="true" /> : <XCircle size={84} aria-hidden="true" />}
                   <strong>{isCorrect ? t('practice.correct') : t('practice.wrong')}</strong>
+                  {!isCorrect && <HandShape letter={target} className="pr-result-hand" />}
                   {!isCorrect && lastSeen && <p>{t('practice.wrongSaw', { l: lastSeen })}</p>}
                 </div>
               }
             />
           </div>
           <p className="visually-hidden" aria-live="polite">
-            {feedback === 'correct' ? t('practice.correct') : feedback === 'wrong' ? t('practice.wrong') : ''}
+            {feedback === 'correct' ? t('practice.correct')
+              : feedback === 'wrong' ? `${t('practice.wrong')}. ${t('practice.wrongSaw', { l: lastSeen })}`
+              : t('practice.srTarget', { l: target })}
           </p>
 
           <div className="pr-piles" data-deal>
@@ -306,32 +307,36 @@ export default function PracticePage() {
             <button className="btn" onClick={nextTarget}><Shuffle size={18} aria-hidden="true" /> {t('practice.shuffle')}</button>
             <button className="btn btn-ghost" onClick={resetPractice}><RotateCcw size={18} aria-hidden="true" /> {t('practice.reset')}</button>
           </div>
-          {saveStatus && <p className="pr-save" role="status">{saveStatus}</p>}
+          <p className="pr-save" role="status">{saveStatus}</p>
         </div>
-      </div>
 
-      <section className="pr-strip" data-deal aria-label={t('practice.stripTitle')}>
-        <h2 className="pr-strip-title">{t('practice.stripTitle')}</h2>
-        <div className="pr-tiles">
-          {LETTERS.map(l => {
-            const has = practiceLetters.includes(l);
-            const s = byLetter[l];
-            const weak = s && s.bad > s.ok;
-            return (
-              <button
-                key={l}
-                className={`tile pr-tile ${edgeClass(l)} ${l === target ? 'is-current' : ''} ${weak ? 'is-weak' : ''}`}
-                disabled={!has}
-                title={!has ? t('practice.noSamples') : weak ? t('practice.weak') : undefined}
-                aria-pressed={l === target}
-                onClick={() => changeTarget(l)}
-              >
-                {l}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+        <section className="pr-strip" data-deal aria-label={t('practice.stripTitle')}>
+          <h2 className="pr-strip-title">{t('practice.stripTitle')}</h2>
+          <div className="pr-tiles">
+            {LETTERS.map(l => {
+              const has = practiceLetters.includes(l);
+              const s = byLetter[l];
+              const weak = s && s.bad > s.ok;
+              return (
+                <button
+                  key={l}
+                  className={`tile pr-tile ${edgeClass(l)} ${l === target ? 'is-current' : ''} ${weak ? 'is-weak' : ''}`}
+                  disabled={!has}
+                  title={!has ? t('practice.noSamples') : weak ? t('practice.weak') : undefined}
+                  aria-describedby={!has ? 'pr-missing' : undefined}
+                  aria-pressed={l === target}
+                  onClick={() => changeTarget(l)}
+                >
+                  {l}
+                </button>
+              );
+            })}
+          </div>
+          {missing.length > 0 && (
+            <p className="pr-strip-note" id="pr-missing">{t('practice.missing', { l: missing.join(', ') })}</p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowRight, CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Move, RefreshCw, XCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useI18n } from '../i18n/I18nContext';
+import { errText, useI18n } from '../i18n/I18nContext';
 import { fetchPracticeStats } from '../services/api';
 import { LETTERS } from '../utils/handFeatures';
-import { edgeClass } from '../utils/letters';
+import { edgeClass, MOTION_LETTERS } from '../utils/letters';
 import { useDeal, useTiltAll } from '../motion/motion';
 import './ProgressPage.css';
 
-function bucket(acc) {
-  if (acc >= 80) return 'good';
+// "Thuộc" chỉ khi đã thử ít nhất 3 lần và đúng từ 80%
+function bucket(acc, n) {
+  if (n >= 3 && acc >= 80) return 'good';
   if (acc >= 50) return 'mid';
   return 'low';
 }
@@ -30,7 +31,7 @@ export default function ProgressPage() {
     setError(null);
     fetchPracticeStats(token)
       .then(data => setStats(data))
-      .catch(err => setError(err.message))
+      .catch(err => setError(err))
       .finally(() => setLoading(false));
   }, [token]);
 
@@ -38,18 +39,20 @@ export default function ProgressPage() {
     let ignore = false;
     fetchPracticeStats(token)
       .then(data => { if (!ignore) setStats(data); })
-      .catch(err => { if (!ignore) setError(err.message); })
+      .catch(err => { if (!ignore) setError(err); })
       .finally(() => { if (!ignore) setLoading(false); });
     return () => { ignore = true; };
   }, [token]);
 
-  const summary = stats?.summary || { attempts: 0, correct: 0, accuracy: 0, avgDistance: null };
+  const summary = stats?.summary || { attempts: 0, correct: 0, accuracy: 0 };
   const byLetter = useMemo(() => {
     const m = {};
     (stats?.byLabel || []).forEach(r => { m[r.targetLabel] = r; });
     return m;
   }, [stats]);
-  const weakest = (stats?.byLabel || []).filter(r => r.attempts > 0).slice(0, 6);
+  const byLabel = stats?.byLabel || [];
+  const learned = byLabel.filter(r => r.attempts >= 3 && r.accuracy >= 80).length;
+  const weakest = byLabel.filter(r => r.attempts > 0 && (r.accuracy < 80 || r.attempts < 3)).slice(0, 6);
   const recent = stats?.recent || [];
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
 
@@ -65,14 +68,18 @@ export default function ProgressPage() {
         </button>
       </div>
 
-      {error && <p className="error-note" role="alert" data-deal><AlertCircle size={18} aria-hidden="true" /> {error}</p>}
+      {error && <p className="error-note" role="alert"><AlertCircle size={18} aria-hidden="true" /> {errText(t, error)}</p>}
+
+      {loading && !stats ? (
+        <p className="pg-empty" role="status">{t('common.loading')}</p>
+      ) : (<>
 
       <section className="pg-summary paper" data-deal data-tilt>
         {[
           [t('progress.attempts'), summary.attempts],
           [t('progress.correct'), summary.correct],
           [t('progress.accuracy'), `${summary.accuracy}%`],
-          [t('progress.avgDistance'), summary.avgDistance != null ? Number(summary.avgDistance).toFixed(3) : '—'],
+          [t('progress.learned'), `${learned}/${LETTERS.length - MOTION_LETTERS.length}`],
         ].map(([label, value]) => (
           <div key={label} className="pg-stat">
             <span className="label">{label}</span>
@@ -83,25 +90,29 @@ export default function ProgressPage() {
 
       <section data-deal>
         <h2 className="pg-h2">{t('progress.mapTitle')}</h2>
+        <p className="pg-legend">{t('progress.legend')}</p>
         <div className="pg-map">
           {LETTERS.map(l => {
             const r = byLetter[l];
             const tried = r && r.attempts > 0;
-            const b = tried ? bucket(r.accuracy) : 'none';
+            const motion = !tried && MOTION_LETTERS.includes(l);
+            const b = tried ? bucket(r.accuracy, r.attempts) : motion ? 'motion' : 'none';
+            const untried = motion ? t('progress.motion') : t('progress.notTried');
             return (
               <Link
                 key={l}
                 to={`/practice?letter=${l}`}
                 className={`pg-cell is-${b} ${edgeClass(l)}`}
                 style={{ '--fill': tried ? r.accuracy / 100 : 0 }}
-                aria-label={`${l}: ${tried ? `${r.accuracy}%, ${t('progress.timesRight', { c: r.correct, n: r.attempts })}` : t('progress.notTried')}`}
+                aria-label={`${l}: ${tried ? `${r.accuracy}%, ${t('progress.timesRight', { c: r.correct, n: r.attempts })}` : untried}`}
               >
                 <span className="pg-cell-fill" aria-hidden="true" />
                 <span className="pg-cell-letter">{l}</span>
                 <span className="pg-cell-meta">
                   {b === 'good' && <CheckCircle2 size={14} aria-hidden="true" />}
                   {b === 'low' && <XCircle size={14} aria-hidden="true" />}
-                  {tried ? `${r.accuracy}%` : t('progress.notTried')}
+                  {motion && <Move size={14} aria-hidden="true" />}
+                  {tried ? `${r.accuracy}%` : motion ? <span className="pg-cell-motion">{untried}</span> : '—'}
                 </span>
               </Link>
             );
@@ -113,7 +124,7 @@ export default function ProgressPage() {
         <div className="pg-panel paper" data-deal data-tilt>
           <h2>{t('progress.weakTitle')}</h2>
           {weakest.length === 0 ? (
-            <p className="pg-empty">{t('progress.weakEmpty')}</p>
+            <p className="pg-empty">{t(byLabel.length > 0 ? 'progress.weakNone' : 'progress.weakEmpty')}</p>
           ) : (
             <ul className="pg-weak">
               {weakest.map(r => (
@@ -124,7 +135,7 @@ export default function ProgressPage() {
                       <span>{t('progress.timesRight', { c: r.correct, n: r.attempts })}</span>
                       <strong>{r.accuracy}%</strong>
                     </div>
-                    <div className="pg-meter"><i style={{ width: `${r.accuracy}%` }} className={`is-${bucket(r.accuracy)}`} /></div>
+                    <div className="pg-meter"><i style={{ width: `${r.accuracy}%` }} className={`is-${bucket(r.accuracy, r.attempts)}`} /></div>
                   </div>
                   <Link className="btn btn-ghost btn-sm" to={`/practice?letter=${r.targetLabel}`}>
                     {t('progress.practiceIt')} <ArrowRight size={16} aria-hidden="true" />
@@ -157,6 +168,7 @@ export default function ProgressPage() {
           )}
         </div>
       </section>
+      </>)}
     </div>
   );
 }

@@ -8,6 +8,7 @@
 }
 .guide-hero h1 { font-size: clamp(36px, 4.6vw, 64px); max-width: 14ch; }
 .guide-lead { margin-top: 18px; font-size: 18px; color: var(--on-ground-2); max-width: 46ch; }
+.guide-note { margin-top: 12px; color: var(--on-ground-2); max-width: 52ch; }
 .guide-chart-wrap { perspective: 1200px; }
 .guide-chart { padding: 12px; }
 .guide-chart img { width: 100%; border-radius: 12px; }
@@ -52,6 +53,7 @@
   box-shadow: var(--sh-1);
 }
 .guide-controls { padding: 28px; }
+.guide-controls-note { margin-top: 8px; color: var(--ink-2); }
 .guide-controls ul { list-style: none; margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
 .guide-controls li { display: flex; gap: 16px; align-items: center; }
 .guide-ctl-tile { width: 86px; aspect-ratio: auto; height: 44px; font-size: 14px; }
@@ -61,7 +63,7 @@
 .guide-tiles {
   margin-top: 24px;
   display: grid;
-  grid-template-columns: repeat(13, 1fr);
+  grid-template-columns: repeat(13, minmax(0, 1fr));
   gap: 10px;
   perspective: 900px;
 }
@@ -70,5 +72,5 @@
 @media (max-width: 900px) {
   .guide-hero, .guide-two { grid-template-columns: 1fr; }
   .guide-tips { grid-template-columns: 1fr; }
-  .guide-tiles { grid-template-columns: repeat(7, 1fr); }
+  .guide-tiles { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }

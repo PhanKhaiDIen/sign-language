@@ -22,16 +22,19 @@
 .pr-card-top { display: flex; justify-content: space-between; }
 .pr-letter {
   flex: 1;
-  display: grid;
-  place-items: center;
-  font-size: clamp(150px, 15vw, 220px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: clamp(120px, 11vw, 170px);
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.04em;
   transition: color .2s;
 }
 .pr-letter.is-match { color: var(--accent); }
-.pr-hold { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.pr-hand { flex: none; width: 140px; }
+.pr-hold { font-weight: 600; font-size: 15px; margin-bottom: 8px; }
 
 .pr-result {
   height: 100%;
@@ -46,6 +49,7 @@
 }
 .pr-result strong { font-size: 34px; font-weight: 900; letter-spacing: -0.02em; }
 .pr-result p { font-weight: 600; max-width: 26ch; }
+.pr-result-hand { width: 96px; }
 .pr-back-ok .pr-result { background: var(--ok); color: var(--ok-ink); }
 .pr-back-bad .pr-result { background: var(--bad); color: #2A0A03; }
 
@@ -82,18 +86,19 @@
 .pr-pile-ok .pr-pile-mark { background: var(--ok); color: var(--ok-ink); }
 .pr-pile-bad .pr-pile-mark { background: var(--bad); color: #2A0A03; }
 .pr-pile strong { display: block; font-size: 30px; font-weight: 900; line-height: 1; }
-.pr-pile span { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.pr-pile span { font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .pr-piles { isolation: isolate; }
 
 .pr-controls { display: flex; flex-wrap: wrap; gap: 10px; }
 .pr-controls .btn { flex: 1 1 auto; }
-.pr-save { font-size: 14px; color: var(--on-ground-2); font-weight: 600; }
+.pr-save { min-height: 1.55em; font-size: 14px; color: var(--on-ground-2); font-weight: 600; }
 
-.pr-strip { margin-top: 40px; }
+.pr-strip { margin-top: 12px; }
+.pr-strip-note { margin-top: 12px; font-size: 14px; color: var(--on-ground-2); }
 .pr-strip-title { font-size: 20px; letter-spacing: -0.01em; margin-bottom: 14px; }
 .pr-tiles {
   display: grid;
-  grid-template-columns: repeat(26, 1fr);
+  grid-template-columns: repeat(13, 1fr);
   gap: 6px;
   perspective: 800px;
 }
@@ -114,8 +119,12 @@
   cursor: not-allowed;
 }
 
+/* Desktop: dải chữ nằm ngay dưới camera, cột thẻ bên phải kéo dài hai hàng */
+@media (min-width: 981px) {
+  .pr-page .wb-side { grid-column: 2; grid-row: 1 / span 2; }
+  .pr-page .pr-strip { grid-column: 1; margin-top: 0; }
+}
 @media (max-width: 980px) {
-  .pr-tiles { grid-template-columns: repeat(13, 1fr); }
   .pr-card { height: 340px; }
 }
 @media (max-width: 480px) {
@@ -124,26 +133,36 @@
 
 /* Điện thoại: thẻ chữ mục tiêu thành thẻ ngang ngay dưới camera */
 @media (max-width: 720px) {
-  .pr-chip { padding: 6px 10px; font-size: 13px; }
+  .pr-chips { flex-wrap: nowrap; width: 100%; }
+  .pr-chip { flex: 1 1 0; padding: 6px 10px; font-size: 13px; line-height: 1.35; }
   .pr-card {
-    height: 132px;
+    height: auto;
+    min-height: 132px;
     padding: 20px 18px 14px;
     display: grid;
-    grid-template-columns: 92px 1fr;
+    grid-template-columns: 76px 76px 1fr;
     grid-template-rows: auto 1fr auto;
-    column-gap: 16px;
+    column-gap: 12px;
   }
-  .pr-letter { grid-row: 1 / 4; font-size: 92px; }
-  .pr-card-top { grid-column: 2; }
-  .pr-hold { grid-column: 2; align-self: end; font-size: 13px; margin-bottom: 6px; }
-  .pr-card .lockbar { grid-column: 2; }
+  .pr-letter { grid-row: 1 / 4; grid-column: 1 / 3; gap: 12px; font-size: 76px; }
+  .pr-hand { width: 76px; }
+  .pr-card-top { grid-column: 3; flex-wrap: wrap; gap: 0 8px; }
+  .pr-hold { grid-column: 3; align-self: end; font-size: 14px; margin-bottom: 6px; }
+  .pr-card .lockbar { grid-column: 3; }
   .pr-result { flex-direction: row; gap: 12px; padding: 16px; text-align: left; }
   .pr-result svg { width: 44px; height: 44px; flex: none; }
   .pr-result strong { font-size: 22px; }
   .pr-result p { font-size: 13px; }
+  /* Sai: hình bàn tay bên trái, chữ bên phải */
+  .pr-back-bad .pr-result { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 2px; }
+  .pr-back-bad .pr-result > svg { display: none; }
+  .pr-result-hand { grid-row: 1 / 3; width: 72px; }
+  .pr-back-bad .pr-result strong { align-self: end; }
+  .pr-back-bad .pr-result p { align-self: start; }
+  /* Nút điều khiển trước hai chồng thẻ để thấy được ngay màn hình đầu */
+  .pr-piles { order: 1; }
   .pr-pile { padding: 10px 12px; }
   .pr-pile-mark { width: 36px; height: 36px; }
   .pr-pile strong { font-size: 24px; }
   .pr-controls .btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
-  .pr-strip { margin-top: 28px; }
 }
