@@ -23,7 +23,7 @@ async function request(path, { method = 'GET', body, token, fallbackError = 'Có
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error('Không kết nối được tới server');
+    throw Object.assign(new Error('network'), { status: 0 });
   }
 
   // Server có thể trả HTML/rỗng (404, proxy lỗi...) → không để res.json() làm crash
@@ -31,7 +31,7 @@ async function request(path, { method = 'GET', body, token, fallbackError = 'Có
 
   if (!res.ok) {
     if (res.status === 401 && token && onUnauthorized) onUnauthorized();
-    throw new Error(data?.message || `${fallbackError} (HTTP ${res.status})`);
+    throw Object.assign(new Error(data?.message || `${fallbackError} (HTTP ${res.status})`), { status: res.status });
   }
   return data;
 }

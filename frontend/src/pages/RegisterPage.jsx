@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { registerUser } from '../services/api';
-import { useI18n } from '../i18n/I18nContext';
+import { useAuth } from '../context/AuthContext';
+import { errText, useI18n } from '../i18n/I18nContext';
 import AuthLayout from '../components/AuthLayout';
 
 export default function RegisterPage() {
@@ -13,6 +14,9 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { t } = useI18n();
+  const { user } = useAuth();
+
+  if (user) return <Navigate to="/practice" replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -22,7 +26,7 @@ export default function RegisterPage() {
       await registerUser(username, email, password);
       navigate('/login', { state: { registered: true } });
     } catch (err) {
-      setError(err.message);
+      setError(errText(t, err, 'register'));
     } finally {
       setLoading(false);
     }

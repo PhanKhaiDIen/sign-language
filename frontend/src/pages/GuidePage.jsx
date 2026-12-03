@@ -28,6 +28,8 @@ export default function GuidePage() {
         <div>
           <h1 data-deal>{t('guide.title')}</h1>
           <p className="guide-lead" data-deal>{t('guide.lead')}</p>
+          <p className="guide-note" data-deal>{t('guide.aboutAsl')}</p>
+          <p className="guide-note" data-deal>{t('guide.motionNote')}</p>
         </div>
         <div className="guide-chart-wrap" data-deal>
           <figure className="guide-chart paper card3d" ref={chartRef}>
@@ -60,6 +62,7 @@ export default function GuidePage() {
         </div>
         <div className="guide-controls paper" data-deal data-tilt>
           <h2>{t('guide.controlsTitle')}</h2>
+          <p className="guide-controls-note">{t('guide.controlsNote')}</p>
           <ul>
             {CONTROL_LABELS.map(c => (
               <li key={c}>

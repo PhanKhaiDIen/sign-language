@@ -4,20 +4,35 @@ import { useI18n } from '../i18n/I18nContext';
 import './Workbench.css';
 
 // Khay camera: <video> ẩn làm nguồn, canvas 1280×720 vẽ hình lật gương + khung xương tay.
-export const CameraTray = forwardRef(function CameraTray({ videoRef, loading, children }, canvasRef) {
+const CAM_FAIL = {
+  denied: ['cam.denied', 'cam.deniedHelp'],
+  nocam: ['cam.noCamera', null],
+  insecure: ['cam.insecure', null],
+  error: ['cam.error', null],
+};
+
+export const CameraTray = forwardRef(function CameraTray({ videoRef, loading, status = 'live', children }, canvasRef) {
   const { t } = useI18n();
+  const fail = CAM_FAIL[status];
   return (
     <div className="tray wb-tray" data-deal>
       <video ref={videoRef} className="wb-video" autoPlay playsInline muted />
       <canvas ref={canvasRef} width={1280} height={720} aria-label={t('cam.live')} />
-      <span className="wb-live"><span className="wb-live-dot" aria-hidden="true" />{t('cam.live')}</span>
-      {loading && (
+      {status === 'live' && <span className="wb-live"><span className="wb-live-dot" aria-hidden="true" />{t('cam.live')}</span>}
+      {children}
+      {fail ? (
+        <div className="wb-loading wb-fail" role="alert">
+          <AlertTriangle size={32} aria-hidden="true" />
+          <strong>{t(fail[0])}</strong>
+          {fail[1] && <span>{t(fail[1])}</span>}
+          <button className="btn btn-sun btn-sm" onClick={() => window.location.reload()}>{t('cam.retry')}</button>
+        </div>
+      ) : (loading || status === 'starting') && (
         <div className="wb-loading" role="status">
           <RefreshCw size={28} className="wb-spin" aria-hidden="true" />
-          <span>{t('cam.loading')}</span>
+          <span>{t(loading ? 'cam.loading' : 'cam.starting')}</span>
         </div>
       )}
-      {children}
     </div>
   );
 });

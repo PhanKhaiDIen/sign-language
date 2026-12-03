@@ -2,8 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(242, 235, 221, .92);
-  backdrop-filter: blur(10px);
+  background: rgba(242, 235, 221, .97);
   transition: box-shadow .25s var(--ease-out);
 }
 .nav.is-scrolled { box-shadow: 0 1px 0 var(--line), 0 12px 24px -20px rgba(58, 44, 24, .6); }
@@ -47,7 +46,7 @@
   border-radius: 999px;
   background: var(--g-gl);
   color: var(--ink);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: .06em;
 }

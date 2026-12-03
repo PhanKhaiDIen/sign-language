@@ -36,7 +36,7 @@
   display: grid;
   place-items: center;
 }
-.deck-letter { font-size: 116px; font-weight: 900; line-height: 1; letter-spacing: -0.04em; }
+.deck-letter { font-size: 116px; font-weight: 900; line-height: 1; letter-spacing: -0.04em; opacity: 0; }
 .deck-corner {
   position: absolute;
   top: 8px; left: 12px;
@@ -44,6 +44,7 @@
   font-weight: 900;
   line-height: 1;
 }
+.deck-corner-br { top: auto; left: auto; bottom: 8px; right: 12px; transform: rotate(180deg); }
 
 /* Ba bước */
 .home-how { padding: clamp(24px, 4vw, 48px); }
@@ -84,7 +85,7 @@
 .home-tiles {
   margin-top: 28px;
   display: grid;
-  grid-template-columns: repeat(13, 1fr);
+  grid-template-columns: repeat(13, minmax(0, 1fr));
   gap: 10px;
   perspective: 900px;
 }
@@ -96,7 +97,7 @@
   .deck-stage { height: 360px; transform: scale(.8); margin: -30px 0; }
   .home-steps { grid-template-columns: 1fr; gap: 28px; }
   .home-steps li { padding: 0; border-left: 0; }
-  .home-tiles { grid-template-columns: repeat(7, 1fr); }
+  .home-tiles { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
   .deck-stage { transform: scale(.64); margin: -70px 0; }

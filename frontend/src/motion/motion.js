@@ -27,9 +27,9 @@ export function useDeal(scopeRef, deps = []) {
 
     gsap.set(items, {
       opacity: 0,
-      z: -240,
-      y: 56,
-      rotationX: -32,
+      z: -120,
+      y: 32,
+      rotationX: -16,
       transformPerspective: 1100,
       transformOrigin: '50% 100%',
     });
@@ -41,9 +41,9 @@ export function useDeal(scopeRef, deps = []) {
         z: 0,
         y: 0,
         rotationX: 0,
-        duration: 0.95,
+        duration: 0.55,
         ease: 'expo.out',
-        stagger: 0.08,
+        stagger: 0.05,
         // giữ transform (đã về 0) để hiệu ứng nghiêng sau đó vẫn có phối cảnh
         clearProps: 'opacity',
       }),
