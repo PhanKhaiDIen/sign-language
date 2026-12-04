@@ -34,6 +34,58 @@
 }
 .pr-letter.is-match { color: var(--accent); }
 .pr-hand { flex: none; width: 140px; }
+
+/* Chữ cái là khuôn rỗng; mực dâng từ đáy theo --p (0 → 1) khi giữ tay */
+.pr-ink { position: relative; display: inline-block; line-height: 1; }
+.pr-ink-outline {
+  color: transparent;
+  -webkit-text-stroke: 3px var(--ink);
+}
+.pr-letter.is-match .pr-ink-outline { -webkit-text-stroke-color: var(--accent); }
+.pr-ink-fill {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  clip-path: inset(calc((1 - var(--p, 0)) * 100%) 0 0 0);
+  transition: clip-path .12s linear, color .2s;
+}
+/* Đóng dấu: thẻ lún xuống rồi bật lại, vòng mực loang ra */
+.pr-card.is-stamp { animation: pr-press .32s var(--ease-out); }
+@keyframes pr-press {
+  35% { transform: scale(.94); box-shadow: var(--sh-press); }
+}
+.pr-stamp-ring {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 120%; aspect-ratio: 1;
+  border-radius: 50%;
+  border: 6px solid var(--ink);
+  transform: translate(-50%, -50%) scale(.4);
+  opacity: 0;
+  pointer-events: none;
+}
+.pr-card.is-stamp .pr-stamp-ring { animation: pr-ring .5s var(--ease-out); }
+@keyframes pr-ring {
+  0% { opacity: .55; transform: translate(-50%, -50%) scale(.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); }
+}
+/* Đúng: mực đổi sang màu nhóm chữ. Sai: gạch chéo đỏ vẽ đè lên */
+.pr-card.is-stamp-correct .pr-ink-fill { color: var(--edge); }
+.pr-card.is-stamp-correct .pr-stamp-ring { border-color: var(--edge); }
+.pr-card.is-stamp-wrong .pr-stamp-ring { border-color: var(--bad); }
+.pr-cross {
+  position: absolute;
+  inset: 4% -6%;
+  width: 112%;
+  height: 92%;
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.pr-cross path { stroke-dasharray: 91; stroke-dashoffset: 91; animation: pr-cross .22s var(--ease-out) forwards; }
+.pr-cross path:last-child { animation-delay: .1s; }
+@keyframes pr-cross { to { stroke-dashoffset: 0; } }
 .pr-hold { font-weight: 600; font-size: 15px; margin-bottom: 8px; }
 
 .pr-result {
@@ -148,7 +200,6 @@
   .pr-hand { width: 76px; }
   .pr-card-top { grid-column: 3; flex-wrap: wrap; gap: 0 8px; }
   .pr-hold { grid-column: 3; align-self: end; font-size: 14px; margin-bottom: 6px; }
-  .pr-card .lockbar { grid-column: 3; }
   .pr-result { flex-direction: row; gap: 12px; padding: 16px; text-align: left; }
   .pr-result svg { width: 44px; height: 44px; flex: none; }
   .pr-result strong { font-size: 22px; }
