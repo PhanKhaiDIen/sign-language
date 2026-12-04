@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -122,4 +123,21 @@ export function useSmoothScroll() {
     };
   }, []);
   return lenisRef;
+}
+
+// Chuyển trang "gợn sóng" (View Transitions): trang mới hiện ra trong một vòng tròn lan rộng từ điểm
+// bấm, như gợn sóng lặng dần. Chỉ cắt hình tròn (clip-path), không kéo giãn ảnh chụp nên rất mượt.
+// App dùng <BrowserRouter> nên tự gọi startViewTransition; flushSync để trang mới vẽ xong trong callback.
+export function revealNavigate(navigate, to, opts, at) {
+  if (!document.startViewTransition || reducedMotion()) return navigate(to, opts);
+  const root = document.documentElement;
+  root.style.setProperty('--vt-x', `${at?.x ?? window.innerWidth / 2}px`);
+  root.style.setProperty('--vt-y', `${at?.y ?? window.innerHeight / 2}px`);
+  document.startViewTransition(() => flushSync(() => navigate(to, opts)));
+}
+
+export function centerOf(el) {
+  if (!el) return undefined;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }

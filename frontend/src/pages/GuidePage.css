@@ -6,7 +6,8 @@
   gap: 48px;
   align-items: center;
 }
-.guide-hero h1 { font-size: clamp(36px, 4.6vw, 64px); max-width: 14ch; }
+.guide-hero .eyebrow { margin-bottom: 14px; }
+.guide-hero h1 { font-size: clamp(44px, 5.4vw, 80px); max-width: 14ch; }
 .guide-lead { margin-top: 18px; font-size: 18px; color: var(--on-ground-2); max-width: 46ch; }
 .guide-note { margin-top: 12px; color: var(--on-ground-2); max-width: 52ch; }
 .guide-chart-wrap { perspective: 1200px; }
