@@ -1,26 +1,34 @@
-/* FingSpell — "Bộ thẻ chữ cái": thẻ giấy trắng có độ dày trên nền hộp thẻ xanh coban.
-   Màu phẳng tuyệt đối; chiều sâu đến từ phối cảnh 3D và bóng có độ mờ. */
-@import '@fontsource/be-vietnam-pro/400.css';
-@import '@fontsource/be-vietnam-pro/600.css';
-@import '@fontsource/be-vietnam-pro/800.css';
-@import '@fontsource/be-vietnam-pro/900.css';
+/* FingSpell — "The Fingerspelling Edition" (DESIGN.md): đêm ấm, chữ kem, điểm vàng.
+   Các token cũ (--ground, --paper, --ink…) giữ tên nhưng mang giá trị tối, để mọi trang đồng bộ. */
+/* Font (xem DESIGN.md): tiêu đề Cormorant Garamond, chữ thường và giao diện Inter. Cả hai có dấu tiếng Việt. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/inter/800.css';
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/600.css';
+@import '@fontsource/cormorant-garamond/500-italic.css';
 @import 'lenis/dist/lenis.css';
 
 :root {
-  /* Nền giấy in vintage */
-  --ground: #F2EBDD;
-  --ground-deep: #E6DCC8;
-  --on-ground: #1E2A47;
-  --on-ground-2: #4E566E;
-  --tray: #1E2638;
+  /* Nền đêm */
+  --ground: #0B0907;
+  --ground-deep: #1E1812;
+  --on-ground: #F4EBDD;
+  --on-ground-2: #B4AA9A;
+  --tray: #050403;
 
-  /* Thẻ giấy */
-  --paper: #FFFCF6;
-  --paper-2: #F6F0E4;
-  --ink: #1E2A47;
-  --ink-2: #4E566E;
-  --line: #E5DCCB;
-  --accent: #2E5E8C;
+  /* Thẻ kính tối */
+  --paper: #17120D;
+  --paper-2: #241C15;
+  --ink: #F4EBDD;
+  --ink-2: #B4AA9A;
+  --line: rgba(244, 235, 221, .14);
+  --accent: #C9A45C;
+  /* nền đậm cho phần tử "đang chọn" (trước đây dùng --ink làm nền) */
+  --solid: #C9A45C;
+  --on-solid: #1B1712;
 
   /* Mép thẻ theo nhóm chữ — màu in cổ điển */
   --g-af: #E2603F;
@@ -31,9 +39,13 @@
 
   /* Trạng thái (luôn đi kèm hình dạng: ✓ ✗ nét đứt) */
   --ok: #3F9C8C;
-  --ok-ink: #0E463D;
+  --ok-ink: #0B2E28;
+  --ok-soft: rgba(63, 156, 140, .28);
+  --ok-text: #8FDCCB;
   --bad: #E2603F;
-  --bad-ink: #7A2412;
+  --bad-ink: #F7C4B5;
+  --bad-soft: rgba(226, 96, 63, .26);
+  --mid-soft: rgba(233, 178, 58, .26);
   --wait: #E9B23A;
 
   --r-card: 22px;
@@ -41,16 +53,18 @@
   --r-chip: 10px;
 
   /* Bóng luôn có độ lệch và độ mờ */
-  --sh-1: 0 1px 2px rgba(58, 44, 24, .14), 0 8px 20px -8px rgba(58, 44, 24, .38);
-  --sh-2: 0 2px 4px rgba(58, 44, 24, .14), 0 24px 44px -18px rgba(58, 44, 24, .5);
-  --sh-press: 0 1px 2px rgba(58, 44, 24, .2), 0 3px 8px -4px rgba(58, 44, 24, .4);
+  /* viền tóc kem + bóng đen sâu: thẻ tối vẫn tách khỏi nền đêm */
+  --sh-1: inset 0 0 0 1px rgba(244, 235, 221, .1), 0 10px 24px -10px rgba(0, 0, 0, .8);
+  --sh-2: inset 0 0 0 1px rgba(244, 235, 221, .14), 0 28px 50px -20px rgba(0, 0, 0, .9);
+  --sh-press: inset 0 0 0 1px rgba(244, 235, 221, .1), 0 3px 8px -4px rgba(0, 0, 0, .8);
 
   --ease-out: cubic-bezier(.16, 1, .3, 1);
-  --font: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font: 'Inter', system-ui, sans-serif;
+  --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
   --page-x: clamp(16px, 4vw, 48px);
   --max: 1320px;
 
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -59,9 +73,9 @@ html { background: var(--ground); }
 body {
   min-height: 100vh;
   background-color: var(--ground);
-  /* Lưới chấm in rất nhạt như giấy in offset cũ */
-  background-image: radial-gradient(rgba(30, 42, 71, .07) 1px, transparent 1.2px);
-  background-size: 7px 7px;
+  /* ánh vàng rất nhẹ phía trên, như ánh đèn sân khấu của trang chủ */
+  background-image: radial-gradient(ellipse 80% 50% at 20% -10%, rgba(201, 164, 92, .12), transparent 70%);
+  background-repeat: no-repeat;
   color: var(--on-ground);
   font-family: var(--font);
   font-size: 16px;
@@ -74,15 +88,16 @@ img, svg, canvas, video { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
-::selection { background: var(--g-gl); color: var(--ink); }
+::selection { background: #C9A45C; color: #1B1712; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 
-html { scrollbar-color: #CFC3AB var(--ground); }
+html { scrollbar-color: #3A3026 var(--ground); }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-track { background: var(--ground); }
-::-webkit-scrollbar-thumb { background: #CFC3AB; border-radius: 6px; border: 3px solid var(--ground); }
+::-webkit-scrollbar-thumb { background: #3A3026; border-radius: 6px; border: 3px solid var(--ground); }
 
-h1, h2, h3 { line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; font-weight: 900; }
+h1, h2, h3 { line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; font-weight: 800; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.015em; line-height: 1.02; }
 p { text-wrap: pretty; }
 
 .visually-hidden {
@@ -120,9 +135,9 @@ p { text-wrap: pretty; }
   position: relative;
   will-change: transform;
   box-shadow:
-    0 2px 1px #F1E9D9,
-    0 4px 2px #E3D7C0,
-    0 6px 3px #D2C3A6,
+    0 2px 1px #211A13,
+    0 4px 2px #1A140F,
+    0 6px 3px #120E0A,
     var(--sh-2);
 }
 
@@ -135,7 +150,7 @@ p { text-wrap: pretty; }
   border-radius: inherit;
   pointer-events: none;
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%),
-    rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 32%, rgba(58, 44, 24, .07) 100%);
+    rgba(241, 217, 160, .16) 0%, rgba(241, 217, 160, 0) 32%, rgba(0, 0, 0, .18) 100%);
   opacity: var(--go, 0);
   transition: opacity .35s var(--ease-out);
 }
@@ -161,8 +176,8 @@ p { text-wrap: pretty; }
   justify-items: center;
   gap: 2px;
   border-radius: 10px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--solid);
+  color: var(--on-solid);
   font-size: 13px;
   font-weight: 800;
   box-shadow: var(--sh-2);
@@ -182,7 +197,7 @@ p { text-wrap: pretty; }
 .edge-ctl { --edge: var(--g-ctl); }
 
 /* Hình bàn tay cắt từ bảng chữ cái (xem utils/letters.js handCrop) */
-.hand { display: block; background: var(--paper-2) url(/images/guide.png) no-repeat; border-radius: 12px; }
+.hand { display: block; background: #E9E1D3 url(/images/guide.png) no-repeat; border-radius: 12px; filter: sepia(.2) brightness(.88); }
 
 /* Khay camera */
 .tray {
@@ -220,14 +235,14 @@ p { text-wrap: pretty; }
 .btn:hover { transform: translateY(-2px); box-shadow: var(--sh-2); }
 .btn:active { transform: translateY(2px); box-shadow: var(--sh-press); transition-duration: .06s; }
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
-.btn-ink { --btn-bg: var(--ink); --btn-ink: #fff; }
-.btn-sun { --btn-bg: var(--g-gl); --btn-ink: var(--ink); }
+.btn-ink { --btn-bg: var(--solid); --btn-ink: var(--on-solid); }
+.btn-sun { --btn-bg: #F1D9A0; --btn-ink: #1B1712; }
 .btn-ghost {
   --btn-bg: transparent;
   --btn-ink: currentColor;
   box-shadow: inset 0 0 0 2px currentColor;
 }
-.btn-ghost:hover { box-shadow: inset 0 0 0 2px currentColor; background: rgba(30, 42, 71, .06); }
+.btn-ghost:hover { box-shadow: inset 0 0 0 2px currentColor; background: rgba(244, 235, 221, .08); }
 .paper .btn-ghost:hover { background: var(--paper-2); }
 .btn-sm { min-height: 38px; padding: 0 14px; font-size: 14px; }
 
@@ -250,8 +265,15 @@ p { text-wrap: pretty; }
   display: block;
   height: 100%;
   width: calc(var(--p, 0) * 100%);
-  background: var(--ink);
+  background: var(--accent);
   transition: width .1s linear;
+}
+
+/* Chữ cái và con số lớn: serif hiển thị như trang chủ */
+body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-letter,
+.pr-pile strong, .wb-readout strong, .pr-result strong, .pd-typed strong) {
+  font-family: var(--font-display);
+  font-weight: 600;
 }
 
 /* Ô chữ nhỏ (dải 26 chữ, lưới chữ) */
@@ -275,7 +297,7 @@ p { text-wrap: pretty; }
   align-items: flex-start;
   padding: 12px 14px;
   border-radius: var(--r-ctl);
-  background: #FFE7E1;
+  background: var(--bad-soft);
   color: var(--bad-ink);
   font-weight: 600;
   font-size: 14px;
@@ -286,10 +308,66 @@ p { text-wrap: pretty; }
   .page { padding-top: 14px; padding-bottom: 40px; }
 }
 
+
+/* ---------- "Edition" (DESIGN.md): token và thành phần dùng chung cho trang chủ + đăng nhập ---------- */
+:root {
+  --ed-night: #0B0907;
+  --ed-night-2: #17120D;
+  --ed-cream: #F4EBDD;
+  --ed-mute: rgba(244, 235, 221, .62);
+  --ed-hair: rgba(244, 235, 221, .22);
+  --ed-gold: #C9A45C;
+  --ed-gold-hi: #F1D9A0;
+  --ed-ink: #1B1712;
+}
+
+.serif { font-family: var(--font-display); font-style: italic; font-weight: 500; }
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--ed-gold);
+}
+
+/* ---------- Nút viên thuốc ---------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  transition: background-color .25s var(--ease-out), color .25s, transform .25s var(--ease-out);
+}
+.pill:hover { transform: translateY(-2px); }
+.pill:active { transform: translateY(1px); }
+.pill-gold { background: var(--ed-gold); color: var(--ed-ink); }
+.pill-gold:hover { background: var(--ed-gold-hi); }
+.pill-line { box-shadow: inset 0 0 0 1px var(--ed-cream); color: var(--ed-cream); }
+.pill-line:hover { background: rgba(244, 235, 221, .1); }
+
+
+/* ---------- Chuyển cảnh giữa trang (View Transitions): gợn sóng ----------
+   Trang mới hiện ra trong vòng tròn lan từ điểm bấm (--vt-x/--vt-y do revealNavigate đặt),
+   trang cũ lùi nhẹ và tối dần phía dưới. Navbar có tên riêng nên đứng yên. */
+.nav { view-transition-name: site-nav; }
+::view-transition-old(root) { animation: vt-recede .9s cubic-bezier(.7, 0, .2, 1) both; }
+::view-transition-new(root) { animation: vt-reveal .9s cubic-bezier(.7, 0, .2, 1) both; }
+@keyframes vt-recede { to { transform: scale(.96); filter: brightness(.45); } }
+@keyframes vt-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: .01ms !important;
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
   }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

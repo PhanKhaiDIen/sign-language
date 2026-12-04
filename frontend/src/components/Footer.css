@@ -1,5 +1,6 @@
 .foot {
-  background: var(--ink);
+  background: #0B0907;
+  border-top: 1px solid rgba(244, 235, 221, .12);
   color: #D9D2C2;
   margin-top: 40px;
 }
@@ -11,12 +12,13 @@
   grid-template-columns: 2fr 1fr 1.4fr;
   gap: 40px;
 }
-.foot-word { color: var(--paper); font-weight: 900; font-size: 26px; letter-spacing: -0.03em; }
+.foot-word { display: flex; align-items: center; gap: 10px; color: #F4EBDD; font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1; }
+.foot-mark { width: 36px; height: 36px; flex: none; background: #C9A45C; -webkit-mask: url(/images/logo-mark.png) center / contain no-repeat; mask: url(/images/logo-mark.png) center / contain no-repeat; }
 .foot-about { margin-top: 10px; max-width: 46ch; }
-.foot-by { margin-top: 10px; color: var(--paper); font-weight: 600; }
+.foot-by { margin-top: 10px; color: #F4EBDD; font-weight: 600; }
 .footer-demo { margin-top: 10px; font-size: 14px; max-width: 46ch; }
 .foot-col { display: flex; flex-direction: column; gap: 10px; }
-.foot-h { color: var(--paper); font-weight: 800; margin-bottom: 4px; }
+.foot-h { color: #F4EBDD; font-weight: 800; margin-bottom: 4px; }
 .foot-col a {
   display: inline-flex;
   align-items: center;
@@ -24,7 +26,7 @@
   text-decoration: none;
   width: fit-content;
 }
-.foot-col a:hover { color: var(--paper); text-decoration: underline; }
+.foot-col a:hover { color: #F4EBDD; text-decoration: underline; }
 .foot-base {
   max-width: var(--max);
   margin: 0 auto;

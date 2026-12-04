@@ -28,7 +28,7 @@ export default function Footer() {
     <footer className="foot">
       <div className="foot-inner">
         <div className="foot-brand">
-          <p className="foot-word">FingSpell</p>
+          <p className="foot-word"><span className="foot-mark" aria-hidden="true" />FingSpell</p>
           <p className="foot-about">{t('footer.about')}</p>
           <p className="foot-by">{t('footer.by')}</p>
           {USE_MOCK && <p className="footer-demo">{t('footer.demo')}</p>}

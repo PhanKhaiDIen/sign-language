@@ -246,7 +246,10 @@ export default function PracticePage() {
   return (
     <div className="page pr-page" ref={scope}>
       <div className="wb-head" data-deal>
-        <h1>{t('practice.title')}</h1>
+        <div>
+          <p className="eyebrow">{t('home.edition')}</p>
+          <h1>{t('practice.title')}</h1>
+        </div>
         <div className="pr-chips">
           <span className="pr-chip">{t('practice.accuracy')} <strong>{accuracy}%</strong></span>
           <span className="pr-chip">{t('practice.streak')} <strong>{stats.streak}</strong></span>

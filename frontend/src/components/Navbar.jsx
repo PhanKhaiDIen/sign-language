@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { USE_MOCK } from '../services/api';
+import RevealLink from './RevealLink';
 import './Navbar.css';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
+  // Mọi trang đều tối (Edition). Trang chủ và đăng nhập/đăng ký là cảnh ảnh tràn viền: thanh điều hướng nổi trên ảnh
+  const { pathname } = useLocation();
+  const onPhoto = ['/', '/login', '/register'].includes(pathname);
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -35,11 +39,11 @@ export default function Navbar() {
   }
 
   return (
-    <header className={`nav ${scrolled ? 'is-scrolled' : ''}`}>
+    <header className={`nav ${scrolled ? 'is-scrolled' : ''} nav-ed ${onPhoto ? 'nav-float' : ''}`}>
       <a href="#main" className="visually-hidden skip-link">{t('nav.skip')}</a>
       <div className="nav-inner">
         <Link to="/" className="nav-logo" onClick={() => setOpen(false)}>
-          <span className="nav-logo-card" aria-hidden="true"><b>F</b></span>
+          <span className="nav-mark" aria-hidden="true" />
           <span className="nav-logo-word">FingSpell</span>
           {USE_MOCK && import.meta.env.DEV && <span className="nav-mock" title={t('nav.mockTitle')}>MOCK</span>}
         </Link>
@@ -69,7 +73,7 @@ export default function Navbar() {
 
           <div className="nav-tools">
             <div className="nav-lang" role="group" aria-label={t('nav.lang')}>
-              {['vi', 'en'].map(code => (
+              {['en', 'vi'].map(code => (
                 <button
                   key={code}
                   className={lang === code ? 'is-on' : ''}
@@ -91,8 +95,8 @@ export default function Navbar() {
               </div>
             ) : (
               <div className="nav-auth">
-                <Link to="/login" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>{t('nav.login')}</Link>
-                <Link to="/register" className="btn btn-sm" onClick={() => setOpen(false)}>{t('nav.register')}</Link>
+                <RevealLink to="/login" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>{t('nav.login')}</RevealLink>
+                <RevealLink to="/register" className="btn btn-sm" onClick={() => setOpen(false)}>{t('nav.register')}</RevealLink>
               </div>
             )}
           </div>
