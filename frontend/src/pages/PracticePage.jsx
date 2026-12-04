@@ -15,6 +15,7 @@ import './PracticePage.css';
 const CONFIRM_FRAMES = 28;   // ~1 giây ở 30fps
 const RESULT_MS = 900;       // thời gian thẻ lật hiện kết quả đúng
 const WRONG_MS = 2200;       // kết quả sai đứng lâu hơn để kịp so tay với hình
+const STAMP_MS = 320;        // khoảnh khắc đóng dấu trước khi thẻ lật
 
 function getRandomLetter(letters, currentLetter) {
   if (letters.length <= 1) return letters[0] || 'A';
@@ -45,12 +46,14 @@ export default function PracticePage() {
   const blockedLabelRef = useRef(null);   // nhãn vừa chấm, phải đổi tư thế mới chấm lại
   const distanceRef = useRef(null);
   const timerRef = useRef(null);
+  const stampTimerRef = useRef(null);
 
   const [dataset, setDataset] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [target, setTarget] = useState(initialLetter);
   const [prediction, setPrediction] = useState(null);
   const [progress, setProgress] = useState(0);
+  const [revealed, setRevealed] = useState(false); // thẻ đã lật sang mặt kết quả (sau khi đóng dấu)
   const [feedback, setFeedback] = useState('ready');
   const [lastSeen, setLastSeen] = useState(null);
   const [saveStatus, setSaveStatus] = useState('');
@@ -88,7 +91,7 @@ export default function PracticePage() {
     }
   }, [practiceLetters]);
 
-  useEffect(() => () => clearTimeout(timerRef.current), []);
+  useEffect(() => () => { clearTimeout(timerRef.current); clearTimeout(stampTimerRef.current); }, []);
 
   const resetLockState = useCallback(() => {
     stableLabelRef.current = null;
@@ -181,6 +184,9 @@ export default function PracticePage() {
     });
     setLastSeen(label);
     setFeedback(isCorrect ? 'correct' : 'wrong');
+    setRevealed(false);
+    clearTimeout(stampTimerRef.current);
+    stampTimerRef.current = setTimeout(() => setRevealed(true), STAMP_MS);
     setSaveStatus(t('practice.saving'));
 
     savePracticeResult({ targetLabel, predictedLabel: label, isCorrect, distance: distanceRef.current }, token)
@@ -258,21 +264,30 @@ export default function PracticePage() {
           <div className="pr-card-wrap" ref={tiltRef} data-deal>
             <FlipCard
               ref={cardRef}
-              flipped={feedback !== 'ready'}
+              flipped={feedback !== 'ready' && revealed}
               className="pr-flip"
               backClass={isCorrect ? 'pr-back-ok' : 'pr-back-bad'}
               front={
-                <div className={`pr-card paper edge ${edgeClass(target)}`}>
+                <div className={`pr-card paper edge ${edgeClass(target)} ${feedback === 'ready' ? '' : `is-stamp is-stamp-${feedback}`}`}>
                   <div className="pr-card-top">
                     <span className="label">{t('practice.target')}</span>
                     <span className="label">{t('practice.of', { i: index, n: practiceLetters.length })}</span>
                   </div>
                   <div className={`pr-letter ${prediction === target ? 'is-match' : ''}`}>
-                    <span>{target}</span>
+                    {/* Chữ là khuôn rỗng, mực dâng theo tiến độ khoá; lúc khoá thì đóng dấu */}
+                    <span className="pr-ink" style={{ '--p': feedback === 'ready' ? progress : 1 }}>
+                      <span className="pr-ink-outline">{target}</span>
+                      <span className="pr-ink-fill" aria-hidden="true">{target}</span>
+                      <span className="pr-stamp-ring" aria-hidden="true" />
+                      {feedback === 'wrong' && (
+                        <svg className="pr-cross" viewBox="0 0 100 100" aria-hidden="true">
+                          <path d="M18 18 L82 82" /><path d="M82 18 L18 82" />
+                        </svg>
+                      )}
+                    </span>
                     <HandShape letter={target} className="pr-hand" />
                   </div>
                   <p className="pr-hold">{t('practice.hold')}</p>
-                  <div className="lockbar" style={{ '--p': progress }}><i /></div>
                 </div>
               }
               back={
