@@ -2,16 +2,19 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { STRINGS } from './strings';
 
 const I18nContext = createContext(null);
-const KEY = 'fingspell:lang';
+const KEY = 'fingspell:locale';
+const DEFAULT_LANG = 'en';
 
+// Mỗi lần ghé trang luôn bắt đầu bằng tiếng Anh. Lựa chọn của người dùng chỉ giữ trong tab
+// đang mở (sessionStorage): tải lại vẫn giữ, đóng tab mở lại thì về tiếng Anh.
 function initialLang() {
   try {
-    const saved = localStorage.getItem(KEY);
+    const saved = sessionStorage.getItem(KEY);
     if (saved === 'vi' || saved === 'en') return saved;
   } catch {
-    // localStorage bị chặn → dùng mặc định
+    // storage bị chặn → dùng mặc định
   }
-  return 'vi';
+  return DEFAULT_LANG;
 }
 
 function lookup(dict, key) {
@@ -19,20 +22,24 @@ function lookup(dict, key) {
 }
 
 export function I18nProvider({ children }) {
-  const [lang, setLang] = useState(initialLang);
+  const [lang, setLangState] = useState(initialLang);
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    try { localStorage.setItem(KEY, lang); } catch { /* bỏ qua */ }
   }, [lang]);
 
+  const setLang = useCallback((next) => {
+    setLangState(next);
+    try { sessionStorage.setItem(KEY, next); } catch { /* bỏ qua */ }
+  }, []);
+
   const t = useCallback((key, vars) => {
-    const raw = lookup(STRINGS[lang], key) ?? lookup(STRINGS.vi, key) ?? key;
+    const raw = lookup(STRINGS[lang], key) ?? lookup(STRINGS[DEFAULT_LANG], key) ?? key;
     if (!vars) return raw;
     return raw.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));
   }, [lang]);
 
-  const value = useMemo(() => ({ lang, setLang, t }), [lang, t]);
+  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

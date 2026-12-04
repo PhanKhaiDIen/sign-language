@@ -26,6 +26,7 @@ export default function GuidePage() {
     <div className="page guide" ref={scope}>
       <section className="guide-hero">
         <div>
+          <p className="eyebrow" data-deal>{t('home.edition')}</p>
           <h1 data-deal>{t('guide.title')}</h1>
           <p className="guide-lead" data-deal>{t('guide.lead')}</p>
           <p className="guide-note" data-deal>{t('guide.aboutAsl')}</p>

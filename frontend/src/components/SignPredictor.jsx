@@ -165,7 +165,10 @@ export default function SignPredictor() {
   return (
     <div className="page pd-page" ref={scope}>
       <div className="wb-head" data-deal>
-        <h1>{t('predictor.title')}</h1>
+        <div>
+          <p className="eyebrow">{t('home.edition')}</p>
+          <h1>{t('predictor.title')}</h1>
+        </div>
       </div>
 
       <div className="wb">

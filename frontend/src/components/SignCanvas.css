@@ -15,7 +15,7 @@
   display: grid;
   place-items: center;
   perspective: 900px;
-  background: rgba(58, 44, 24, .45);
+  background: rgba(0, 0, 0, .55);
 }
 .cv-count-card {
   width: 160px;
@@ -79,7 +79,7 @@
 .cv-label small { font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .cv-label.is-word { grid-column: span 2; font-size: 14px; }
 .cv-label:hover:not(:disabled) { transform: translateY(-3px); box-shadow: var(--sh-2); }
-.cv-label.is-on { background-color: var(--ink); color: #fff; }
+.cv-label.is-on { background-color: var(--solid); color: var(--on-solid); }
 .cv-label.is-on small { color: var(--on-ground-2); }
 .cv-label:disabled { cursor: not-allowed; opacity: .6; }
 
@@ -87,6 +87,6 @@
 .cv-rec-actions .btn-sun { flex: 1; }
 
 .cv-actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
-.cv-danger { --btn-bg: #FFE7E1; --btn-ink: var(--bad-ink); box-shadow: inset 0 0 0 2px var(--bad), var(--sh-1); }
+.cv-danger { --btn-bg: var(--bad-soft); --btn-ink: var(--bad-ink); box-shadow: inset 0 0 0 2px var(--bad), var(--sh-1); }
 .cv-danger:hover { box-shadow: inset 0 0 0 2px var(--bad), var(--sh-2); }
 .cv-sync { min-height: 1.55em; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
