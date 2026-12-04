@@ -7,7 +7,7 @@
 .pg-summary { display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0; }
 .pg-stat { padding: 16px 28px; border-left: 1px solid var(--line); }
 .pg-stat:first-child { border-left: 0; }
-.pg-stat strong { display: block; margin-top: 4px; font-size: clamp(30px, 3.4vw, 46px); font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
+.pg-stat strong { display: block; margin-top: 4px; font-family: var(--font-display); font-size: clamp(38px, 4vw, 58px); font-weight: 600; letter-spacing: -0.01em; line-height: 1.05; color: #F1D9A0; }
 
 /* Bản đồ 26 thẻ: màu dâng từ đáy theo tỉ lệ đúng */
 .pg-map {
@@ -39,14 +39,14 @@
   height: calc(var(--fill) * 100%);
   transition: height .8s var(--ease-out);
 }
-.pg-cell.is-good .pg-cell-fill { background: #BFEFE2; }
-.pg-cell.is-mid .pg-cell-fill { background: #FFE9AE; }
-.pg-cell.is-low .pg-cell-fill { background: #FFD3C8; }
+.pg-cell.is-good .pg-cell-fill { background: var(--ok-soft); }
+.pg-cell.is-mid .pg-cell-fill { background: var(--mid-soft); }
+.pg-cell.is-low .pg-cell-fill { background: var(--bad-soft); }
 .pg-cell.is-none {
   background: transparent;
   background-image: none;
   color: var(--on-ground-2);
-  border: 2px dashed rgba(30, 42, 71, .28);
+  border: 2px dashed rgba(244, 235, 221, .2);
   box-shadow: none;
 }
 .pg-cell-letter { position: relative; font-size: clamp(20px, 2.4vw, 34px); font-weight: 900; line-height: 1; }
@@ -62,7 +62,7 @@
 .pg-cell.is-none .pg-cell-meta { font-weight: 600; }
 .pg-cell.is-motion .pg-cell-meta { font-weight: 600; text-align: center; line-height: 1.2; padding: 0 4px; }
 .pg-cell.is-motion .pg-cell-meta svg { display: none; }
-.pg-cell.is-good .pg-cell-meta { color: var(--ok-ink); }
+.pg-cell.is-good .pg-cell-meta { color: var(--ok-text); }
 .pg-cell.is-low .pg-cell-meta { color: var(--bad-ink); }
 
 .pg-two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; }
@@ -98,8 +98,8 @@
   border-top: 1px solid var(--line);
 }
 .pg-recent-mark { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
-.pg-recent-mark.is-ok { background: #BFEFE2; color: var(--ok-ink); }
-.pg-recent-mark.is-bad { background: #FFD3C8; color: var(--bad-ink); }
+.pg-recent-mark.is-ok { background: var(--ok-soft); color: var(--ok-text); }
+.pg-recent-mark.is-bad { background: var(--bad-soft); color: var(--bad-ink); }
 .pg-recent-letter { font-size: 22px; font-weight: 900; }
 .pg-recent-saw { color: var(--ink-2); font-size: 14px; }
 .pg-recent-time { color: var(--ink-2); font-size: 13px; }

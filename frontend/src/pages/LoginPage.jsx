@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { loginUser } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { errText, useI18n } from '../i18n/I18nContext';
 import AuthLayout from '../components/AuthLayout';
+import RevealLink from '../components/RevealLink';
+import { centerOf, revealNavigate } from '../motion/motion';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -22,10 +24,11 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setLoading(true);
+    const at = centerOf(e.nativeEvent.submitter);
     try {
       const data = await loginUser(email, password);
       login(data.user, data.token);
-      navigate('/practice');
+      revealNavigate(navigate, '/practice', undefined, at);
     } catch (err) {
       setError(errText(t, err, 'login'));
     } finally {
@@ -34,7 +37,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout title={t('auth.loginTitle')} lead={t('auth.loginLead')}>
+    <AuthLayout photo="silence-headphones" title={t('auth.loginTitle')} lead={t('auth.loginLead')}>
       {location.state?.registered && (
         <p className="auth-ok"><CheckCircle2 size={18} aria-hidden="true" /> {t('auth.registered')}</p>
       )}
@@ -50,11 +53,11 @@ export default function LoginPage() {
             value={password} onChange={e => setPassword(e.target.value)} required />
         </label>
         {error && <p className="error-note" role="alert"><AlertCircle size={18} aria-hidden="true" /> {error}</p>}
-        <button className="btn btn-ink auth-submit" disabled={loading}>
+        <button className="pill pill-gold auth-submit" disabled={loading}>
           {loading ? t('auth.submittingLogin') : t('auth.submitLogin')}
         </button>
       </form>
-      <p className="auth-alt">{t('auth.noAccount')}<Link to="/register">{t('auth.toRegister')}</Link></p>
+      <p className="auth-alt">{t('auth.noAccount')}<RevealLink to="/register">{t('auth.toRegister')}</RevealLink></p>
     </AuthLayout>
   );
 }

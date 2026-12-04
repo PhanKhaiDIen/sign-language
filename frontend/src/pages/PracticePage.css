@@ -127,8 +127,8 @@
   z-index: -1;
   box-shadow: var(--sh-1);
 }
-.pr-pile::before { transform: translate(4px, 5px) rotate(2.5deg); background: #F4EDE0; }
-.pr-pile::after { transform: translate(-3px, 9px) rotate(-2deg); background: #E3D7C0; z-index: -2; }
+.pr-pile::before { transform: translate(4px, 5px) rotate(2.5deg); background: #1F1811; }
+.pr-pile::after { transform: translate(-3px, 9px) rotate(-2deg); background: #120E0A; z-index: -2; }
 .pr-pile-mark {
   flex: none;
   width: 44px; height: 44px;
@@ -160,13 +160,13 @@
   cursor: pointer;
 }
 .pr-tile:hover:not(:disabled) { transform: translateY(-6px) rotateX(20deg) translateZ(18px); box-shadow: var(--sh-2); }
-.pr-tile.is-current { background-color: var(--ink); color: #fff; transform: translateY(-6px) translateZ(18px); box-shadow: var(--sh-2); }
+.pr-tile.is-current { background-color: var(--solid); color: var(--on-solid); transform: translateY(-6px) translateZ(18px); box-shadow: var(--sh-2); }
 .pr-tile.is-weak { outline: 3px solid var(--g-gl); outline-offset: 3px; }
 .pr-tile:disabled {
   background: transparent;
   background-image: none;
   color: var(--on-ground-2);
-  border: 2px dashed rgba(30, 42, 71, .28);
+  border: 2px dashed rgba(244, 235, 221, .2);
   box-shadow: none;
   cursor: not-allowed;
 }
