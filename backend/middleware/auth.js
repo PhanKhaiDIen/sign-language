@@ -28,7 +28,8 @@ const requireAdmin = async (req, res, next) => {
         }
         next();
     } catch (err) {
-        res.status(500).json({ message: 'Lỗi server', error: err.message });
+        console.error(err);
+        res.status(500).json({ message: 'Lỗi server' });
     }
 };
 

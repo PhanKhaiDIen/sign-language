@@ -24,7 +24,8 @@ const getAllSamples = async (req, res) => {
     }));
     res.json(parsed);
   } catch (err) {
-    res.status(500).json({ message: 'Lỗi server', error: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'Lỗi server' });
   }
 };
 
@@ -57,7 +58,8 @@ const bulkInsertSamples = async (req, res) => {
     });
   } catch (err) {
     await conn.rollback();
-    res.status(500).json({ message: 'Lỗi server', error: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'Lỗi server' });
   } finally {
     conn.release();
   }
@@ -69,7 +71,8 @@ const clearAllSamples = async (req, res) => {
     await pool.query('DELETE FROM training_samples');
     res.json({ message: 'Đã xóa toàn bộ dataset trên server' });
   } catch (err) {
-    res.status(500).json({ message: 'Lỗi server', error: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'Lỗi server' });
   }
 };
 

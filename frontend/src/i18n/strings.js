@@ -217,6 +217,12 @@ export const STRINGS = {
       email409: 'Email này đã được dùng.',
       invalid400: 'Thông tin chưa hợp lệ.',
       server: 'Máy chủ gặp lỗi, thử lại sau.',
+      tooMany: 'Bạn thử quá nhiều lần. Đợi vài phút rồi thử lại.',
+    },
+    notFound: {
+      title: 'Trang này không có ở đây',
+      lead: 'Đường dẫn có thể đã sai hoặc trang đã được dời đi.',
+      home: 'Về trang chủ',
     },
     common: {
       loading: 'Đang tải…',
@@ -440,6 +446,12 @@ export const STRINGS = {
       email409: 'That email is already in use.',
       invalid400: 'Some details are not valid.',
       server: 'Server error. Please try again later.',
+      tooMany: 'Too many attempts. Wait a few minutes and try again.',
+    },
+    notFound: {
+      title: "This page isn't here",
+      lead: 'The link may be wrong, or the page has moved.',
+      home: 'Back to home',
     },
     common: {
       loading: 'Loading…',

@@ -56,6 +56,7 @@ export function errText(t, err, ctx) {
   if (s === 401) return t(ctx === 'login' ? 'err.login401' : 'err.session401');
   if (s === 409) return t('err.email409');
   if (s === 400) return t('err.invalid400');
+  if (s === 429) return t('err.tooMany');
   if (s >= 500) return t('err.server');
   return err?.message || String(err);
 }
