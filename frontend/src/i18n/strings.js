@@ -38,6 +38,7 @@ export const STRINGS = {
       ch4d: 'Từng chữ cái học được là thêm một viên gạch bắc cầu. Rồi sẽ đến ngày bạn thôi đếm điểm số, mà đếm những cuộc trò chuyện mình đã có.',
       start: 'Bắt đầu luyện',
       startFree: 'Tạo tài khoản',
+      tryNow: 'Thử ngay, không cần tài khoản',
       login: 'Đăng nhập',
       guide: 'Xem bảng chữ cái',
       privacy: 'Video không rời khỏi máy bạn: chỉ toạ độ bàn tay được so với bộ mẫu.',
@@ -111,6 +112,8 @@ export const STRINGS = {
     },
     predictor: {
       title: 'Nhận diện',
+      guestNote: 'Muốn được chấm điểm từng chữ và lưu tiến độ?',
+      guestCta: 'Tạo tài khoản miễn phí',
       result: 'Chữ đang thấy',
       locking: 'Giữ yên để gõ “{l}”…',
       typed: 'Đã gõ {l}',
@@ -267,6 +270,7 @@ export const STRINGS = {
       ch4d: 'Progress here is not a score. Every letter is one more plank in the bridge, and one day you’ll stop counting points and start counting conversations.',
       start: 'Start practicing',
       startFree: 'Create an account',
+      tryNow: 'Try it now, no account',
       login: 'Log in',
       guide: 'See the alphabet',
       privacy: 'Video never leaves your device: only hand coordinates are compared with the samples.',
@@ -340,6 +344,8 @@ export const STRINGS = {
     },
     predictor: {
       title: 'Recognize',
+      guestNote: 'Want each letter scored and your progress saved?',
+      guestCta: 'Create a free account',
       result: 'Letter in view',
       locking: 'Hold still to type “{l}”…',
       typed: 'Typed {l}',
