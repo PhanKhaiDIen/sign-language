@@ -11,13 +11,6 @@ CREATE TABLE IF NOT EXISTS users (
     created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS signs (
-    id          INT AUTO_INCREMENT PRIMARY KEY,
-    label       VARCHAR(50) NOT NULL UNIQUE,
-    category    VARCHAR(50) NOT NULL,
-    description TEXT NULL
-);
-
 CREATE TABLE IF NOT EXISTS training_samples (
     id         INT AUTO_INCREMENT PRIMARY KEY,
     label      VARCHAR(50) NOT NULL,

@@ -15,6 +15,7 @@ import PracticePage from './pages/PracticePage';
 import ProgressPage from './pages/ProgressPage';
 import SignPredictor from './components/SignPredictor';
 import SignCanvas from './components/SignCanvas';
+import NotFoundPage from './pages/NotFoundPage';
 
 const TITLE_KEYS = {
   '/guide': 'nav.guide',
@@ -58,6 +59,7 @@ function Shell() {
           <Route path="/practice" element={<ProtectedRoute><PracticePage /></ProtectedRoute>} />
           <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
           <Route path="/canvas" element={<AdminRoute><SignCanvas /></AdminRoute>} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
       <Footer />

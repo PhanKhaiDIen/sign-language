@@ -30,7 +30,8 @@ const createPracticeResult = async (req, res) => {
       resultId: result.insertId,
     });
   } catch (err) {
-    res.status(500).json({ message: 'Lỗi server', error: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'Lỗi server' });
   }
 };
 
@@ -90,7 +91,8 @@ const getPracticeStats = async (req, res) => {
       })),
     });
   } catch (err) {
-    res.status(500).json({ message: 'Lỗi server', error: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'Lỗi server' });
   }
 };
 

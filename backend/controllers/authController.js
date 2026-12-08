@@ -33,7 +33,7 @@ const register = async (req, res) => {
     res.status(201).json({ message: 'Đăng ký thành công', userId: result.insertId });
     } catch (err) {
     console.error('[register]', describeDbError(err));
-    res.status(500).json({ message: 'Lỗi server', error: describeDbError(err) });
+    res.status(500).json({ message: 'Lỗi server' });
     }
 };
 
@@ -71,7 +71,7 @@ res.json({
 });
     } catch (err) {
         console.error('[login]', describeDbError(err));
-        res.status(500).json({ message: 'Lỗi server', error: describeDbError(err) });
+        res.status(500).json({ message: 'Lỗi server' });
     }
 };
 
