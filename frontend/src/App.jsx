@@ -55,7 +55,7 @@ function Shell() {
           <Route path="/guide" element={<GuidePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/predictor" element={<ProtectedRoute><SignPredictor /></ProtectedRoute>} />
+          <Route path="/predictor" element={<SignPredictor />} />
           <Route path="/practice" element={<ProtectedRoute><PracticePage /></ProtectedRoute>} />
           <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
           <Route path="/canvas" element={<AdminRoute><SignCanvas /></AdminRoute>} />

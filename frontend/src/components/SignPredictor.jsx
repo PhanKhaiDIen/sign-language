@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, Hand, Trash2, Volume2 } from 'lucide-react';
 import { useHandTracking } from '../hooks/useHandTracking';
+import { useAuth } from '../context/AuthContext';
 import { fetchTrainingSamples } from '../services/api';
 import { drawHands, extractFeatures, knnPredict } from '../utils/handFeatures';
 import { edgeClass } from '../utils/letters';
@@ -15,6 +17,7 @@ const FLASH_MS = 700;        // thẻ lật hiện "Đã gõ" trong bao lâu
 
 export default function SignPredictor() {
   const { t, lang } = useI18n();
+  const { user } = useAuth();
   const scope = useRef(null);
   const tiltRef = useRef(null);
   const videoRef = useRef(null);
@@ -185,6 +188,9 @@ export default function SignPredictor() {
             <li><kbd>Backspace</kbd> <kbd>Space</kbd> {t('predictor.hint2')}</li>
             <li><kbd>Esc</kbd> {t('predictor.hint3')}</li>
           </ul>
+          {!user && (
+            <p className="pd-guest">{t('predictor.guestNote')} <Link to="/register">{t('predictor.guestCta')}</Link></p>
+          )}
         </div>
 
         <div className="wb-side">
