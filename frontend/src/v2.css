@@ -1,0 +1,50 @@
+.v2-goal { max-width: 42rem; }
+.v2-goal-form { padding: clamp(1rem, 4vw, 2rem); }
+.v2-goal-form fieldset { min-width: 0; padding: 0; margin: 0 0 1rem; border: 0; }
+.v2-goal-form legend { margin-bottom: .75rem; }
+.v2-goal-form label {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  padding: .65rem;
+  margin-bottom: .5rem;
+  border: 1px solid var(--ed-hair);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.v2-goal-form label:has(:checked) { border-color: var(--ed-gold); }
+.v2-goal-form input { accent-color: var(--ed-gold); }
+.v2-goal-form strong { margin-inline-start: auto; white-space: nowrap; }
+.v2-toast {
+  position: fixed;
+  inset: auto 1rem 5rem auto;
+  z-index: 105;
+  max-width: calc(100vw - 2rem);
+  pointer-events: none;
+}
+.v2-toast-body { padding: .75rem 1rem; border: 1px solid var(--ed-gold); }
+.v2-toast-body p { margin: .25rem 0; }
+.v2-badges {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .65rem;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+.v2-badges li {
+  display: grid;
+  gap: .35rem;
+  padding: .75rem;
+  border: 1px solid var(--ed-hair);
+  border-radius: 14px;
+  color: var(--ed-mute);
+}
+.v2-badges .is-earned { color: var(--ed-gold-hi); border-color: var(--ed-gold); }
+.v2-ranking { padding-inline-start: 1.75rem; }
+.v2-ranking li { padding: .5rem .25rem; border-bottom: 1px solid var(--ed-hair); }
+.v2-ranking li div { display: flex; justify-content: space-between; gap: .5rem; }
+.v2-ranking span { min-width: 0; overflow-wrap: anywhere; }
+.v2-ranking strong { flex: none; color: var(--ed-gold-hi); }
+.coach-scroll > .btn { margin-top: .75rem; }

@@ -1,6 +1,10 @@
 const DAY_MS = 86_400_000;
 const VIETNAM_OFFSET_MS = 7 * 3_600_000;
 
+export const ACHIEVEMENT_IDS = [
+  'first_sign', 'streak_3', 'streak_7', 'xp_100', 'xp_500', 'perfect_lesson', 'alphabet_complete',
+];
+
 export const DAILY_GOALS = [20, 50, 100];
 
 export function vietnamDate(date) {
@@ -26,7 +30,7 @@ export function lessonStars(correct, total) {
 }
 
 export function emptyProgress() {
-  return { events: [], dailyGoal: 50, lessons: {}, achievements: [] };
+  return { events: [], dailyGoal: DAILY_GOALS[0], lessons: {}, achievements: [] };
 }
 
 export function summarizeProgress(progress, now) {
@@ -47,7 +51,7 @@ export function summarizeProgress(progress, now) {
     best = Math.max(current, best);
     lastActiveDate = day;
   }
-  if (lastActiveDate < daysFrom(today, -1)) current = 0;
+  if (!lastActiveDate || lastActiveDate < daysFrom(today, -1)) current = 0;
 
   return {
     xp,
@@ -59,20 +63,20 @@ export function summarizeProgress(progress, now) {
   };
 }
 
-export function awardAchievements(progress, correctLabels, now) {
-  const { xp, streak, lessons } = summarizeProgress(progress, now);
+export function awardAchievements(progress, correctLabels, now, { correctSign = false, stars } = {}) {
+  const { xp, streak } = summarizeProgress(progress, now);
   const alphabet = new Set(correctLabels.filter(label => /^[A-Z]$/.test(label)));
   const earned = {
-    first_sign: correctLabels.length > 0,
+    first_sign: correctSign,
     streak_3: streak.current >= 3,
     streak_7: streak.current >= 7,
     xp_100: xp >= 100,
     xp_500: xp >= 500,
-    perfect_lesson: Object.values(lessons).some(lesson => lesson.stars === 3),
-    alphabet_complete: alphabet.size === 26,
+    perfect_lesson: stars === 3,
+    alphabet_complete: correctSign && alphabet.size === 26,
   };
   const existing = new Set(progress.achievements.map(achievement => achievement.id));
-  const newAchievements = Object.keys(earned).filter(id => earned[id] && !existing.has(id));
+  const newAchievements = ACHIEVEMENT_IDS.filter(id => earned[id] && !existing.has(id));
   progress.achievements.push(...newAchievements.map(id => ({ id, unlockedAt: now })));
   return newAchievements;
 }
