@@ -11,7 +11,8 @@ router.post('/', rateLimit({ windowMs: 60_000, max: 20 }), verifyToken,
     rateLimit({ windowMs: 86_400_000, max: 100, key: byUser, message: 'chat_quota_exceeded' }),
     async (req, res) => {
         // Google Gemini gói miễn phí (key tạo ở aistudio.google.com); gói free có giới hạn lượt/ngày.
-        const key = process.env.GEMINI_API_KEY;
+        // Dán key vào dashboard hay dính khoảng trắng/xuống dòng/ngoặc kép → làm sạch trước khi gửi.
+        const key = process.env.GEMINI_API_KEY?.trim().replace(/^["']|["']$/g, '');
         if (!key?.trim()) {
             console.error('[coach] thiếu GEMINI_API_KEY');
             return res.status(503).json({ message: 'chat_unavailable' });
