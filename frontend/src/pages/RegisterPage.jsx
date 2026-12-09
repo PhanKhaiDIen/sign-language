@@ -27,7 +27,7 @@ export default function RegisterPage() {
     const at = centerOf(e.nativeEvent.submitter);
     try {
       await registerUser(username, email, password);
-      revealNavigate(navigate, '/login', { state: { registered: true } }, at);
+      revealNavigate(navigate, '/login', { state: { registered: true, registeredEmail: email } }, at);
     } catch (err) {
       setError(errText(t, err, 'register'));
     } finally {
