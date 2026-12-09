@@ -9,16 +9,16 @@ import RevealLink from '../components/RevealLink';
 import { centerOf, revealNavigate } from '../motion/motion';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
+  const location = useLocation();
+  const [email, setEmail] = useState(() => location.state?.registeredEmail ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation();
   const { user, login } = useAuth();
   const { t } = useI18n();
-
-  if (user) return <Navigate to="/practice" replace />;
+  // Người vừa đăng ký (state từ RegisterPage) đi tới chọn mục tiêu ngày; Navigate này cũng chạy ngay sau khi login() nên phải cùng đích.
+  if (user) return <Navigate to={location.state?.registered ? '/goal' : '/practice'} replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -27,8 +27,11 @@ export default function LoginPage() {
     const at = centerOf(e.nativeEvent.submitter);
     try {
       const data = await loginUser(email, password);
-      login(data.user, data.token);
-      revealNavigate(navigate, '/practice', undefined, at);
+      const newLearner = location.state?.registeredEmail?.trim().toLowerCase() === email.trim().toLowerCase();
+      revealNavigate((to, options) => {
+        login(data.user, data.token);
+        navigate(to, options);
+      }, newLearner ? '/goal' : '/practice', { replace: true }, at);
     } catch (err) {
       setError(errText(t, err, 'login'));
     } finally {

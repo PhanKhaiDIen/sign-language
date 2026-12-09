@@ -7,12 +7,13 @@ require('dotenv').config();
 // (hoặc chỉ đường dẫn khác bằng DB_SSL_CA). DB local thì bỏ trống DB_SSL.
 function buildSsl() {
     if (process.env.DB_SSL !== 'true') return undefined;
+    // DB có chứng chỉ công khai (TiDB Cloud...): dùng kho CA của hệ thống, không cần file ca.pem trên server deploy.
+    if (process.env.DB_SSL_CA === 'system') return { rejectUnauthorized: true, minVersion: 'TLSv1.2' };
     const caPath = process.env.DB_SSL_CA || path.join(__dirname, '..', 'ca.pem');
     if (fs.existsSync(caPath)) {
         return { ca: fs.readFileSync(caPath), rejectUnauthorized: true };
     }
-    console.warn(`[db] DB_SSL=true nhưng không thấy file CA ở ${caPath} — dùng SSL không kiểm tra chứng chỉ`);
-    return { rejectUnauthorized: false };
+    throw new Error(`[db] DB_SSL=true requires a CA certificate at ${caPath} (set DB_SSL_CA)`);
 }
 
 const missing = ['DB_HOST', 'DB_USER', 'DB_NAME'].filter(k => !process.env[k]);

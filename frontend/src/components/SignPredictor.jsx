@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, Hand, Trash2, Volume2 } from 'lucide-react';
 import { useHandTracking } from '../hooks/useHandTracking';
+import { useAuth } from '../context/AuthContext';
+import { useVoice } from '../context/VoiceContext';
 import { fetchTrainingSamples } from '../services/api';
 import { drawHands, extractFeatures, knnPredict } from '../utils/handFeatures';
 import { edgeClass } from '../utils/letters';
@@ -14,7 +17,9 @@ const COOLDOWN_MS = 900;
 const FLASH_MS = 700;        // thẻ lật hiện "Đã gõ" trong bao lâu
 
 export default function SignPredictor() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
+  const { available: canSpeak, read, stop } = useVoice();
+  const { user } = useAuth();
   const scope = useRef(null);
   const tiltRef = useRef(null);
   const videoRef = useRef(null);
@@ -31,6 +36,7 @@ export default function SignPredictor() {
   const [pendingProgress, setPendingProgress] = useState(0);
   const [typed, setTyped] = useState(null);
   const [speaking, setSpeaking] = useState(false);
+  useLayoutEffect(() => stop, [text, stop]);
 
   useEffect(() => {
     fetchTrainingSamples()
@@ -143,18 +149,9 @@ export default function SignPredictor() {
   }, [commitLabel, resetPending]);
 
   const camStatus = useHandTracking({ videoRef, onResults });
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
-
   function speakText() {
     if (!text.trim()) return;
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang === 'vi' ? 'vi-VN' : 'en-US';
-    utter.rate = 0.9;
-    utter.onstart = () => setSpeaking(true);
-    utter.onend = () => setSpeaking(false);
-    utter.onerror = () => setSpeaking(false);
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utter);
+    read(text, { start: () => setSpeaking(true), finish: () => setSpeaking(false) });
   }
 
   if (loadError) return <LoadError message={errText(t, loadError)} />;
@@ -185,6 +182,9 @@ export default function SignPredictor() {
             <li><kbd>Backspace</kbd> <kbd>Space</kbd> {t('predictor.hint2')}</li>
             <li><kbd>Esc</kbd> {t('predictor.hint3')}</li>
           </ul>
+          {!user && (
+            <p className="pd-guest">{t('predictor.guestNote')} <Link to="/register">{t('predictor.guestCta')}</Link></p>
+          )}
         </div>
 
         <div className="wb-side">

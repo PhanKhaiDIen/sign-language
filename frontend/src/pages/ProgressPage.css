@@ -65,7 +65,7 @@
 .pg-cell.is-good .pg-cell-meta { color: var(--ok-text); }
 .pg-cell.is-low .pg-cell-meta { color: var(--bad-ink); }
 
-.pg-two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; }
+.pg-two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .pg-panel { padding: 24px 26px; }
 .pg-panel h2 { font-size: 22px; letter-spacing: -0.02em; }
 .pg-empty { margin-top: 14px; color: var(--ink-2); }
@@ -112,7 +112,15 @@
 }
 /* Điện thoại hẹp: ô to hơn cho dễ đọc/bấm; chữ "có chuyển động" chỉ còn biểu tượng (vẫn có trong aria-label) */
 @media (max-width: 480px) {
-  .pg-map { grid-template-columns: repeat(5, 1fr); }
+  .pg-map { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+  .pg-cell { min-height: 44px; }
   .pg-cell-motion { display: none; }
+  .pg-cell-meta svg { display: none; }
+  .pg-stat, .pg-panel { padding-inline: 12px; }
+  .pg-weak li { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; }
+  .pg-weak li .btn { grid-column: 2; justify-self: start; }
+  .pg-recent li { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px; }
+  .pg-recent-saw { grid-column: 2; overflow-wrap: anywhere; }
+  .pg-recent-time { grid-column: 3; }
   .pg-cell.is-motion .pg-cell-meta svg { display: block; }
 }

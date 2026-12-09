@@ -192,8 +192,9 @@ export default function HomePage() {
                     <Link to="/practice" className="pill pill-gold">{t('home.start')} <ArrowRight size={18} /></Link>
                   ) : (
                     <>
-                      <RevealLink to="/register" className="pill pill-gold">{t('home.startFree')} <ArrowRight size={18} /></RevealLink>
-                      <RevealLink to="/login" className="pill pill-line">{t('home.login')}</RevealLink>
+                      {/* khách thử ngay trong một phút, không cần tài khoản (PRODUCT.md) */}
+                      <RevealLink to="/predictor" className="pill pill-gold">{t('home.tryNow')} <ArrowRight size={18} /></RevealLink>
+                      <RevealLink to="/register" className="pill pill-line">{t('home.startFree')}</RevealLink>
                     </>
                   )}
                 </div>

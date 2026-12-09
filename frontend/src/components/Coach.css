@@ -1,0 +1,125 @@
+.coach {
+  --coach-inset: max(12px, env(safe-area-inset-right));
+  position: fixed;
+  z-index: 60;
+  right: var(--coach-inset);
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.coach :is(.coach-launcher, .coach-icon) {
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+}
+
+.coach .coach-icon {
+  width: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  padding: 0;
+}
+
+.coach-icon:disabled, .coach-icon:disabled:hover {
+  background: var(--paper-2);
+  color: var(--ed-mute);
+  cursor: default;
+  transform: none;
+}
+
+.coach-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - var(--coach-inset) - 12px));
+  height: min(520px, calc(100dvh - max(12px, env(safe-area-inset-bottom)) - 70px));
+  background: var(--ed-night-2);
+  color: var(--ed-cream);
+  border: 1px solid var(--ed-hair);
+  border-radius: var(--r-card);
+}
+
+.coach-header,
+.coach-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.coach-header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ed-hair);
+}
+
+.coach-header h2 { min-width: 0; overflow-wrap: anywhere; font-size: clamp(26px, 7vw, 36px); }
+
+.coach-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding: 14px;
+  padding: 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.coach-intro,
+.coach-status {
+  color: var(--ed-mute);
+}
+
+.coach-log {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.coach-message {
+  justify-self: start;
+  max-width: 95%;
+  padding: 8px 12px;
+  background: var(--paper-2);
+  border: 1px solid var(--ed-hair);
+  border-radius: 14px;
+  white-space: pre-wrap;
+}
+
+.coach-message--user {
+  justify-self: end;
+  margin-left: auto;
+  border-color: var(--ed-gold);
+}
+
+.coach-scroll > .coach-message { margin-top: 10px; }
+
+.coach-speaker {
+  color: var(--ed-gold-hi);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.coach-status:not(:empty),
+.coach-error { margin-top: 12px; }
+
+.coach-error {
+  border-left: 2px solid var(--ed-gold);
+  padding-left: 10px;
+  color: var(--ed-gold-hi);
+}
+
+.coach-form { border-top: 1px solid var(--ed-hair); }
+
+.coach-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ed-mute);
+  border-radius: 999px;
+  background: var(--ed-night);
+}
+
+.coach-form input::placeholder { color: var(--ed-mute); }

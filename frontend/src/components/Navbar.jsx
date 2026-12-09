@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, X } from 'lucide-react';
+import { Flame, LogOut, Menu, X } from 'lucide-react';
+import { useGamification } from '../context/GamificationContext';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { USE_MOCK } from '../services/api';
 import RevealLink from './RevealLink';
+import DailyVoiceReminder from './DailyVoiceReminder';
 import './Navbar.css';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
+  const { summary, loading, error, refresh } = useGamification();
   // Mọi trang đều tối (Edition). Trang chủ và đăng nhập/đăng ký là cảnh ảnh tràn viền: thanh điều hướng nổi trên ảnh
   const { pathname } = useLocation();
   const onPhoto = ['/', '/login', '/register'].includes(pathname);
@@ -25,6 +28,7 @@ export default function Navbar() {
   }, []);
 
   const links = [
+    { to: '/learn', label: t('v2.learn') },
     { to: '/predictor', label: t('nav.predictor') },
     { to: '/practice', label: t('nav.practice') },
     { to: '/progress', label: t('nav.progress') },
@@ -71,6 +75,16 @@ export default function Navbar() {
             ))}
           </nav>
 
+          {user && (summary ? (
+            <Link to="/goal" className="nav-hud" onClick={() => setOpen(false)} title={t('v2.goalTitle')}>
+              <span><Flame size={15} aria-hidden="true" />{t('v2.streak', { n: summary.streak.current })}</span>
+              <span>{t('v2.level', { n: summary.level })} · {t('v2.xp', { n: summary.xp })}</span>
+              <span>{t('v2.daily', { xp: summary.dailyGoal.todayXp, target: summary.dailyGoal.target })}</span>
+              <progress max={summary.dailyGoal.target} value={Math.min(summary.dailyGoal.todayXp, summary.dailyGoal.target)}
+                aria-label={t('v2.goalTitle')} />
+            </Link>
+          ) : error ? <button className="btn" onClick={refresh}>{t('learn.retry')}</button>
+            : loading && <span role="status">{t('common.loading')}</span>)}
           <div className="nav-tools">
             <div className="nav-lang" role="group" aria-label={t('nav.lang')}>
               {['en', 'vi'].map(code => (
@@ -102,6 +116,7 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+      <DailyVoiceReminder />
     </header>
   );
 }

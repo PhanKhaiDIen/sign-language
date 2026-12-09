@@ -7,6 +7,8 @@ import { fetchPracticeStats } from '../services/api';
 import { LETTERS } from '../utils/handFeatures';
 import { edgeClass, MOTION_LETTERS } from '../utils/letters';
 import { useDeal, useTiltAll } from '../motion/motion';
+import ProgressRewards from '../components/ProgressRewards';
+import VoiceSettings from '../components/VoiceSettings';
 import './ProgressPage.css';
 
 // "Thuộc" chỉ khi đã thử ít nhất 3 lần và đúng từ 80%
@@ -46,13 +48,17 @@ export default function ProgressPage() {
 
   const summary = stats?.summary || { attempts: 0, correct: 0, accuracy: 0 };
   const byLetter = useMemo(() => {
-    const m = {};
+    const m = Object.create(null);
     (stats?.byLabel || []).forEach(r => { m[r.targetLabel] = r; });
     return m;
   }, [stats]);
   const byLabel = stats?.byLabel || [];
-  const learned = byLabel.filter(r => r.attempts >= 3 && r.accuracy >= 80).length;
-  const weakest = byLabel.filter(r => r.attempts > 0 && (r.accuracy < 80 || r.attempts < 3)).slice(0, 6);
+  const learned = LETTERS.filter(letter => {
+    const row = byLetter[letter];
+    return !MOTION_LETTERS.includes(letter) && row && bucket(row.accuracy, row.attempts) === 'good';
+  }).length;
+  const weakest = byLabel.filter(r => LETTERS.includes(r.targetLabel) && !MOTION_LETTERS.includes(r.targetLabel)
+    && r.attempts > 0 && bucket(r.accuracy, r.attempts) !== 'good').slice(0, 6);
   const recent = stats?.recent || [];
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
 
@@ -69,11 +75,15 @@ export default function ProgressPage() {
         </button>
       </div>
 
+      <VoiceSettings />
+
       {error && <p className="error-note" role="alert"><AlertCircle size={18} aria-hidden="true" /> {errText(t, error)}</p>}
+
+      <ProgressRewards />
 
       {loading && !stats ? (
         <p className="pg-empty" role="status">{t('common.loading')}</p>
-      ) : (<>
+      ) : stats && (<>
 
       <section className="pg-summary paper" data-deal data-tilt>
         {[

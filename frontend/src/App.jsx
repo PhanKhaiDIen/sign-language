@@ -1,6 +1,8 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import { AuthProvider } from './context/AuthContext';
+import { GamificationProvider } from './context/GamificationContext';
+import { VoiceProvider } from './context/VoiceContext';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { useSmoothScroll } from './motion/motion';
 import Navbar from './components/Navbar';
@@ -15,6 +17,13 @@ import PracticePage from './pages/PracticePage';
 import ProgressPage from './pages/ProgressPage';
 import SignPredictor from './components/SignPredictor';
 import SignCanvas from './components/SignCanvas';
+import NotFoundPage from './pages/NotFoundPage';
+import LearnPage from './pages/LearnPage';
+import LessonPage from './pages/LessonPage';
+import GoalPage from './pages/GoalPage';
+import Coach from './components/Coach';
+import './v2.css';
+import './voice.css';
 
 const TITLE_KEYS = {
   '/guide': 'nav.guide',
@@ -24,6 +33,8 @@ const TITLE_KEYS = {
   '/canvas': 'nav.canvas',
   '/login': 'nav.login',
   '/register': 'nav.register',
+  '/learn': 'v2.learn',
+  '/goal': 'v2.goalTitle',
 };
 
 function Shell() {
@@ -42,7 +53,8 @@ function Shell() {
   }, [pathname, lenisRef]);
 
   useEffect(() => {
-    document.title = `${t(TITLE_KEYS[pathname] || 'meta.home')} · FingSpell`;
+    const key = pathname.startsWith('/learn/') ? 'v2.learn' : TITLE_KEYS[pathname] || 'meta.home';
+    document.title = `${t(key)} · FingSpell`;
   }, [pathname, lang, t]);
 
   return (
@@ -54,13 +66,18 @@ function Shell() {
           <Route path="/guide" element={<GuidePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/predictor" element={<ProtectedRoute><SignPredictor /></ProtectedRoute>} />
+          <Route path="/predictor" element={<SignPredictor />} />
           <Route path="/practice" element={<ProtectedRoute><PracticePage /></ProtectedRoute>} />
           <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
+          <Route path="/learn" element={<ProtectedRoute><LearnPage /></ProtectedRoute>} />
+          <Route path="/learn/:lessonId" element={<ProtectedRoute><LessonPage /></ProtectedRoute>} />
+          <Route path="/goal" element={<ProtectedRoute><GoalPage /></ProtectedRoute>} />
           <Route path="/canvas" element={<AdminRoute><SignCanvas /></AdminRoute>} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
       <Footer />
+      <Coach />
     </>
   );
 }
@@ -70,7 +87,7 @@ export default function App() {
     <AuthProvider>
       <I18nProvider>
         <BrowserRouter>
-          <Shell />
+          <GamificationProvider><VoiceProvider><Shell /></VoiceProvider></GamificationProvider>
         </BrowserRouter>
       </I18nProvider>
     </AuthProvider>

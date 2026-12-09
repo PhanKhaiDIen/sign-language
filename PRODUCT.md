@@ -33,7 +33,7 @@ Nhận diện hoàn toàn trên trình duyệt: MediaPipe Hands lấy 21 điểm
 - 26 chữ cái A–Z + 3 nhãn điều khiển: `space`, `delete`, `idle`.
 - Vai trò: `user`, `admin` (chỉ admin thấy/ghi mẫu ở Canvas).
 - Camera feed được vẽ lật gương lên canvas 1280×720 kèm khung xương bàn tay.
-- Ngôn ngữ giao diện: song ngữ Tiếng Việt / English, người dùng chuyển được; mặc định Tiếng Việt. Thuật ngữ ASL giữ nguyên.
+- Ngôn ngữ giao diện: song ngữ English / Tiếng Việt, người dùng chuyển được (lưu lại lựa chọn); mặc định English. Thuật ngữ ASL giữ nguyên.
 - Chưa có: chế độ quiz riêng, đăng nhập Google, chữ cái có chuyển động (J, Z) được nhận diện như ảnh tĩnh.
 
 ## Brand Commitments
