@@ -53,13 +53,14 @@
   border-bottom: 1px solid var(--ed-hair);
 }
 
-.coach-header h2 { font-size: clamp(26px, 7vw, 36px); }
+.coach-header h2 { min-width: 0; overflow-wrap: anywhere; font-size: clamp(26px, 7vw, 36px); }
 
 .coach-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  scroll-padding: 14px;
   padding: 14px;
   font-size: 14px;
   overflow-wrap: anywhere;

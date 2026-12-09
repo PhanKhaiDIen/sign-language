@@ -162,6 +162,7 @@
 .pr-tile:hover:not(:disabled) { transform: translateY(-6px) rotateX(20deg) translateZ(18px); box-shadow: var(--sh-2); }
 .pr-tile.is-current { background-color: var(--solid); color: var(--on-solid); transform: translateY(-6px) translateZ(18px); box-shadow: var(--sh-2); }
 .pr-tile.is-weak { outline: 3px solid var(--g-gl); outline-offset: 3px; }
+.pr-tile { min-height: 44px; }
 .pr-tile:disabled {
   background: transparent;
   background-image: none;
@@ -180,7 +181,7 @@
   .pr-card { height: 340px; }
 }
 @media (max-width: 480px) {
-  .pr-tiles { grid-template-columns: repeat(7, 1fr); }
+  .pr-tiles { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
 }
 
 /* Điện thoại: thẻ chữ mục tiêu thành thẻ ngang ngay dưới camera */
@@ -192,14 +193,14 @@
     min-height: 132px;
     padding: 20px 18px 14px;
     display: grid;
-    grid-template-columns: 76px 76px 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
     column-gap: 12px;
   }
-  .pr-letter { grid-row: 1 / 4; grid-column: 1 / 3; gap: 12px; font-size: 76px; }
-  .pr-hand { width: 76px; }
-  .pr-card-top { grid-column: 3; flex-wrap: wrap; gap: 0 8px; }
-  .pr-hold { grid-column: 3; align-self: end; font-size: 14px; margin-bottom: 6px; }
+  .pr-letter { grid-row: 1 / 4; grid-column: 1; gap: 6px; font-size: clamp(46px, 13vw, 76px); }
+  .pr-hand { width: min(45%, 76px); }
+  .pr-card-top { grid-column: 2; flex-wrap: wrap; gap: 0 8px; }
+  .pr-hold { grid-column: 2; align-self: end; font-size: 14px; margin-bottom: 6px; }
   .pr-result { flex-direction: row; gap: 12px; padding: 16px; text-align: left; }
   .pr-result svg { width: 44px; height: 44px; flex: none; }
   .pr-result strong { font-size: 22px; }

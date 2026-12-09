@@ -5,7 +5,7 @@ import { useGamification } from '../context/GamificationContext';
 import { errText, useI18n } from '../i18n/I18nContext';
 import { updateSettings } from '../services/api';
 
-const GOALS = [20, 50, 100];
+import { DAILY_GOALS } from '../utils/gamification';
 
 export default function GoalPage() {
   const { token } = useAuth();
@@ -16,7 +16,7 @@ export default function GoalPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const pending = useRef(false);
-  const goal = selected ?? summary?.dailyGoal.target ?? 50;
+  const goal = selected ?? summary?.dailyGoal.target ?? DAILY_GOALS[0];
 
   async function save(event) {
     event.preventDefault();
@@ -42,7 +42,7 @@ export default function GoalPage() {
       <form className="paper v2-goal-form" onSubmit={save}>
         <fieldset disabled={saving}>
           <legend>{t('v2.goalLegend')}</legend>
-          {GOALS.map(value => (
+          {DAILY_GOALS.map(value => (
             <label key={value}>
               <input type="radio" name="dailyGoal" checked={goal === value} onChange={() => setSelected(value)} />
               <span>{t(`v2.goal${value}`)}</span>

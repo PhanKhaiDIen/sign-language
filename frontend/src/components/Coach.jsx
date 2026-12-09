@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { MessageCircle, Send, X } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { fetchPracticeStats, sendChat } from '../services/api';
@@ -66,7 +66,7 @@ function CoachConversation({ token }) {
   async function submit(event) {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || inFlight.current) return;
+    if (!token || !content || inFlight.current) return;
 
     inFlight.current = true;
     setPending(content);
@@ -84,7 +84,12 @@ function CoachConversation({ token }) {
       setMessages([...next, { role: 'assistant', content: reply }].slice(-HISTORY_LIMIT));
     } catch (err) {
       setDraft(content);
-      setError(err?.message === 'chat_unavailable' || err?.status === 503 ? 'unavailable' : 'failed');
+      const errors = {
+        chat_unavailable: 'unavailable',
+        chat_invalid_request: 'invalid',
+        chat_quota_exceeded: 'quota',
+      };
+      setError(errors[err?.message] ?? (err?.status === 429 ? 'rate' : 'failed'));
     } finally {
       inFlight.current = false;
       setPending('');
@@ -101,7 +106,7 @@ function CoachConversation({ token }) {
               <X size={20} aria-hidden="true" />
             </button>
           </header>
-          <div className="coach-scroll" data-lenis-prevent>
+          {token ? <div className="coach-scroll" ref={transcript} data-lenis-prevent>
             <p className="coach-intro">{t('coach.intro')}</p>
             <div className="coach-log" role="log" aria-live="polite" aria-label={t('coach.transcript')} tabIndex={0}>
               {messages.map(({ role, content }, index) => (
@@ -114,15 +119,18 @@ function CoachConversation({ token }) {
             {pending && <p className="coach-message coach-message--user">{pending}</p>}
             <p className="coach-status" role="status">{pending && t('coach.thinking')}</p>
             {error && <p className="coach-error" role="alert">{t(`coach.${error}`)}</p>}
-          </div>
-          <form className="coach-form" onSubmit={submit}>
+          </div> : <div className="coach-scroll">
+            <p>{t('coach.signIn')}</p>
+            <Link className="btn btn-sun" to="/login" onClick={close}>{t('nav.login')}</Link>
+          </div>}
+          {token && <form className="coach-form" onSubmit={submit}>
             <label htmlFor={inputId} className="visually-hidden">{t('coach.input')}</label>
             <input id={inputId} placeholder={t('coach.placeholder')} value={draft} maxLength={MESSAGE_LIMIT}
               onChange={event => setDraft(event.target.value)} readOnly={Boolean(pending)} required />
             <button type="submit" className="coach-icon pill pill-gold" aria-label={t('coach.send')} disabled={!draft.trim() || Boolean(pending)}>
               <Send size={18} aria-hidden="true" />
             </button>
-          </form>
+          </form>}
         </section>
       )}
       <button ref={launcher} type="button" className="coach-launcher pill pill-gold"

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { setUnauthorizedHandler } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -34,6 +34,7 @@ function clearStoredSession() {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(loadSession);
+  const activeToken = useRef(session.token);
 
   const login = useCallback((userData, authToken) => {
     try {
@@ -42,10 +43,12 @@ export function AuthProvider({ children }) {
     } catch {
       clearStoredSession();
     }
+    activeToken.current = authToken;
     setSession({ token: authToken, user: userData });
   }, []);
 
   const logout = useCallback(() => {
+    activeToken.current = null;
     clearStoredSession();
     setSession({ token: null, user: null });
   }, []);
@@ -53,10 +56,10 @@ export function AuthProvider({ children }) {
   // Server trả 401 (token hết hạn/không hợp lệ) → đăng xuất, ProtectedRoute sẽ đưa về /login
   useLayoutEffect(() => {
     setUnauthorizedHandler(token => {
-      if (token === session.token) logout();
+      if (token === activeToken.current) logout();
     });
     return () => setUnauthorizedHandler(null);
-  }, [logout, session]);
+  }, [logout]);
 
   return (
     <AuthContext.Provider value={{ user: session.user, token: session.token, session, login, logout }}>
