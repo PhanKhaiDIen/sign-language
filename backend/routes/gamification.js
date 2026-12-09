@@ -1,5 +1,6 @@
 const express = require('express');
 const { verifyToken } = require('../middleware/auth');
+const { rateLimit, byUser } = require('../middleware/rateLimit');
 const { getSummary, updateDailyGoal, completeLesson, weeklyLeaderboard } = require('../services/gamification');
 const { starsFor } = require('../services/gamificationRules');
 
@@ -17,7 +18,7 @@ router.patch('/me/settings', verifyToken, async (req, res) => {
     return res.json(await updateDailyGoal(req.user.userId, goal));
 });
 
-router.post('/lessons/:lessonId/complete', verifyToken, async (req, res) => {
+router.post('/lessons/:lessonId/complete', verifyToken, rateLimit({ windowMs: 60_000, max: 6, key: byUser }), async (req, res) => {
     const { lessonId } = req.params;
     const { correct, total } = req.body ?? {};
     if (!/^[a-z0-9-]{1,40}$/.test(lessonId) || !Number.isInteger(correct)

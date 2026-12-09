@@ -1,14 +1,16 @@
 // Giới hạn số lần gọi theo IP trong một khoảng thời gian (chống dò mật khẩu).
 // shortcut: đếm trong bộ nhớ của một tiến trình; chạy nhiều instance thì chuyển sang store dùng chung (Redis).
-function rateLimit({ windowMs, max, message = 'Thử quá nhiều lần, vui lòng đợi rồi thử lại' }) {
-    const hits = new Map(); // ip -> { count, reset }
+// key: mặc định theo IP; route đã đăng nhập truyền byUser để giới hạn theo tài khoản.
+function rateLimit({ windowMs, max, message = 'Thử quá nhiều lần, vui lòng đợi rồi thử lại', key = req => req.ip }) {
+    const hits = new Map(); // key -> { count, reset }
 
     return (req, res, next) => {
         const now = Date.now();
-        let h = hits.get(req.ip);
+        const k = key(req);
+        let h = hits.get(k);
         if (!h || h.reset <= now) {
             h = { count: 0, reset: now + windowMs };
-            hits.set(req.ip, h);
+            hits.set(k, h);
         }
         if (++h.count > max) {
             res.set('Retry-After', String(Math.ceil((h.reset - now) / 1000)));
@@ -20,4 +22,6 @@ function rateLimit({ windowMs, max, message = 'Thử quá nhiều lần, vui lò
     };
 }
 
-module.exports = { rateLimit };
+const byUser = req => `u:${req.user.userId}`;
+
+module.exports = { rateLimit, byUser };
