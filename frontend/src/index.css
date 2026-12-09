@@ -13,17 +13,17 @@
 
 :root {
   /* Nền giấy kem sáng (trang chủ, đăng nhập, menu, chân trang, khay camera giữ tông tối — xem .ed bên dưới) */
-  --ground: #F6F0E6;
-  --ground-deep: #EADFCC;
+  --ground: #E3D5BD;
+  --ground-deep: #D6C5A9;
   --on-ground: #2A2118;
-  --on-ground-2: #6B5E4E;
+  --on-ground-2: #5E5141;
   --tray: #050403;
 
   /* Thẻ giấy trắng */
-  --paper: #FFFDF9;
-  --paper-2: #F1E8DA;
+  --paper: #F5EDDF;
+  --paper-2: #EADFCB;
   --ink: #2A2118;
-  --ink-2: #6B5E4E;
+  --ink-2: #5E5141;
   --line: rgba(42, 33, 24, .14);
   --accent: #A8823A;
   /* nền đậm cho phần tử "đang chọn" (trước đây dùng --ink làm nền) */
@@ -54,8 +54,8 @@
 
   /* Bóng luôn có độ lệch và độ mờ */
   /* viền tóc nâu + bóng nâu mềm: thẻ trắng tách khỏi nền kem */
-  --sh-1: inset 0 0 0 1px rgba(42, 33, 24, .08), 0 10px 24px -12px rgba(42, 33, 24, .28);
-  --sh-2: inset 0 0 0 1px rgba(42, 33, 24, .1), 0 28px 50px -22px rgba(42, 33, 24, .35);
+  --sh-1: inset 0 0 0 1px rgba(122, 92, 46, .16), 0 12px 26px -12px rgba(58, 40, 20, .4);
+  --sh-2: inset 0 0 0 1px rgba(122, 92, 46, .2), 0 30px 52px -22px rgba(58, 40, 20, .5);
   --sh-press: inset 0 0 0 1px rgba(42, 33, 24, .08), 0 3px 8px -4px rgba(42, 33, 24, .3);
 
   --ease-out: cubic-bezier(.16, 1, .3, 1);
@@ -73,8 +73,11 @@ html { background: var(--ground); }
 body {
   min-height: 100vh;
   background-color: var(--ground);
-  /* ánh vàng rất nhẹ phía trên, như ánh đèn sân khấu của trang chủ */
-  background-image: radial-gradient(ellipse 80% 50% at 20% -10%, rgba(201, 164, 92, .12), transparent 70%);
+  /* giấy da dưới ánh đèn: quầng vàng phía trên (như sân khấu trang chủ), mép trang tối dần */
+  background-image:
+    radial-gradient(ellipse 70% 45% at 25% -5%, rgba(241, 217, 160, .55), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 35%, transparent 55%, rgba(74, 52, 26, .22) 100%);
+  background-attachment: fixed;
   background-repeat: no-repeat;
   color: var(--on-ground);
   font-family: var(--font);
@@ -312,8 +315,8 @@ body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-
 /* ---------- "Edition" (DESIGN.md): token và thành phần dùng chung cho trang chủ + đăng nhập ---------- */
 :root {
   /* Giá trị sáng cho các trang học (Lộ trình, Coach…); .ed bên dưới trả lại tông tối */
-  --ed-night: #F6F0E6;
-  --ed-night-2: #FFFDF9;
+  --ed-night: #E3D5BD;
+  --ed-night-2: #F5EDDF;
   --ed-cream: #2A2118;
   --ed-mute: rgba(42, 33, 24, .64);
   --ed-hair: rgba(42, 33, 24, .18);

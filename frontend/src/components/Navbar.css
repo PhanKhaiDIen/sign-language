@@ -171,7 +171,7 @@
    Trên trang có ảnh tràn viền (nav-float) thì nổi hẳn lên ảnh. */
 .nav-float { position: fixed; left: 0; right: 0; }
 /* Trang nền sáng: menu là dải tối đặc, không trong suốt */
-.nav-ed:not(.nav-float) { background: #0B0907; }
+.nav-ed:not(.nav-float) { background: #0B0907; box-shadow: 0 1px 0 rgba(201, 164, 92, .55), 0 10px 24px -14px rgba(11, 9, 7, .7); }
 .nav-ed {
   background: linear-gradient(rgba(11, 9, 7, .55), transparent);
   color: #F4EBDD;
