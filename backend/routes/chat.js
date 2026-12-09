@@ -12,7 +12,10 @@ router.post('/', rateLimit({ windowMs: 60_000, max: 20 }), verifyToken,
     async (req, res) => {
         // Google Gemini gói miễn phí (key tạo ở aistudio.google.com); gói free có giới hạn lượt/ngày.
         const key = process.env.GEMINI_API_KEY;
-        if (!key?.trim()) return res.status(503).json({ message: 'chat_unavailable' });
+        if (!key?.trim()) {
+            console.error('[coach] thiếu GEMINI_API_KEY');
+            return res.status(503).json({ message: 'chat_unavailable' });
+        }
         const chat = prepareChat(req.body);
         if (!chat) return res.status(400).json({ message: 'chat_invalid_request' });
 
@@ -29,15 +32,20 @@ router.post('/', rateLimit({ windowMs: 60_000, max: 20 }), verifyToken,
                 return res.status(429).json({ message: 'chat_quota_exceeded' });
             }
             if (!response.ok) {
-                await response.body?.cancel();
+                const detail = await response.text().catch(() => '');
+                console.error('[coach] Gemini', response.status, detail.slice(0, 300));
                 return res.status(502).json({ message: 'chat_unavailable' });
             }
 
             const data = await response.json();
             const reply = data.candidates?.[0]?.content?.parts?.map(part => part.text ?? '').join('').trim();
-            if (!reply) return res.status(502).json({ message: 'chat_unavailable' });
+            if (!reply) {
+                console.error('[coach] Gemini trả về rỗng, finishReason:', data.candidates?.[0]?.finishReason);
+                return res.status(502).json({ message: 'chat_unavailable' });
+            }
             return res.json({ reply });
-        } catch {
+        } catch (err) {
+            console.error('[coach]', err?.name, err?.message);
             return res.status(502).json({ message: 'chat_unavailable' });
         }
     }
