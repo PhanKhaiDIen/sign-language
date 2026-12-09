@@ -40,7 +40,8 @@ function toGemini({ system, messages }) {
             role: role === 'assistant' ? 'model' : 'user',
             parts: [{ text: content }],
         })),
-        generationConfig: { maxOutputTokens: 600 },
+        // Model "nghĩ" trước khi trả lời và phần nghĩ cũng tính vào giới hạn này → để dư, nếu không câu trả lời bị rỗng.
+        generationConfig: { maxOutputTokens: 4096 },
     };
 }
 
