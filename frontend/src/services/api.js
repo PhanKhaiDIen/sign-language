@@ -1,8 +1,8 @@
-import * as mock from './mockApi';
+import * as mock from './mockApi.js';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env?.VITE_API_URL || 'http://localhost:5000/api';
 // npm run dev:mock → dùng backend giả lập trong trình duyệt (không cần DB/backend)
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+export const USE_MOCK = import.meta.env?.VITE_USE_MOCK === 'true';
 
 // AuthContext đăng ký hàm này để tự đăng xuất khi server báo token hết hạn (401)
 let onUnauthorized = null;
@@ -11,6 +11,7 @@ export function setUnauthorizedHandler(fn) {
 }
 
 async function request(path, { method = 'GET', body, token, fallbackError = 'Có lỗi xảy ra' } = {}) {
+  const unauthorized = onUnauthorized;
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -30,7 +31,7 @@ async function request(path, { method = 'GET', body, token, fallbackError = 'Có
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    if (res.status === 401 && token && onUnauthorized) onUnauthorized();
+    if (res.status === 401 && token && unauthorized === onUnauthorized) unauthorized?.(token);
     throw Object.assign(new Error(data?.message || `${fallbackError} (HTTP ${res.status})`), { status: res.status });
   }
   return data;
@@ -84,14 +85,15 @@ function real_fetchPracticeStats(token) {
 }
 
 // Mock lỗi 401 cũng phải tự đăng xuất giống backend thật
-function withMock(realFn, mockFn) {
+function withMock(realFn, mockFn, tokenIndex) {
   if (!USE_MOCK) return realFn;
   return async (...args) => {
+    const unauthorized = onUnauthorized;
+    const token = args[tokenIndex];
     try {
       return await mockFn(...args);
     } catch (err) {
-      const hasToken = args.some(a => typeof a === 'string' && a.split('.').length === 3);
-      if (err.status === 401 && hasToken && onUnauthorized) onUnauthorized();
+      if (err.status === 401 && token && unauthorized === onUnauthorized) unauthorized?.(token);
       throw err;
     }
   };
@@ -100,7 +102,22 @@ function withMock(realFn, mockFn) {
 export const registerUser = withMock(real_registerUser, mock.registerUser);
 export const loginUser = withMock(real_loginUser, mock.loginUser);
 export const fetchTrainingSamples = withMock(real_fetchTrainingSamples, mock.fetchTrainingSamples);
-export const uploadTrainingSamples = withMock(real_uploadTrainingSamples, mock.uploadTrainingSamples);
-export const clearTrainingSamples = withMock(real_clearTrainingSamples, mock.clearTrainingSamples);
-export const savePracticeResult = withMock(real_savePracticeResult, mock.savePracticeResult);
-export const fetchPracticeStats = withMock(real_fetchPracticeStats, mock.fetchPracticeStats);
+export const uploadTrainingSamples = withMock(real_uploadTrainingSamples, mock.uploadTrainingSamples, 1);
+export const clearTrainingSamples = withMock(real_clearTrainingSamples, mock.clearTrainingSamples, 0);
+export const savePracticeResult = withMock(real_savePracticeResult, mock.savePracticeResult, 1);
+export const fetchPracticeStats = withMock(real_fetchPracticeStats, mock.fetchPracticeStats, 0);
+
+export const fetchSummary = withMock(token => request('/me/summary', { token }), mock.fetchSummary, 0);
+export const updateSettings = withMock(
+  (body, token) => request('/me/settings', { method: 'PATCH', body, token }),
+  mock.updateSettings, 1,
+);
+export const completeLesson = withMock(
+  (lessonId, body, token) => request(`/lessons/${encodeURIComponent(lessonId)}/complete`, { method: 'POST', body, token }),
+  mock.completeLesson, 2,
+);
+export const fetchLeaderboard = withMock(() => request('/leaderboard/weekly'), mock.fetchLeaderboard);
+export const sendChat = withMock(
+  (body, token) => request('/chat', { method: 'POST', body, token }),
+  mock.sendChat, 1,
+);
