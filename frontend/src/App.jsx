@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { GamificationProvider } from './context/GamificationContext';
+import { VoiceProvider } from './context/VoiceContext';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { useSmoothScroll } from './motion/motion';
 import Navbar from './components/Navbar';
@@ -22,6 +23,7 @@ import LessonPage from './pages/LessonPage';
 import GoalPage from './pages/GoalPage';
 import Coach from './components/Coach';
 import './v2.css';
+import './voice.css';
 
 const TITLE_KEYS = {
   '/guide': 'nav.guide',
@@ -85,7 +87,7 @@ export default function App() {
     <AuthProvider>
       <I18nProvider>
         <BrowserRouter>
-          <GamificationProvider><Shell /></GamificationProvider>
+          <GamificationProvider><VoiceProvider><Shell /></VoiceProvider></GamificationProvider>
         </BrowserRouter>
       </I18nProvider>
     </AuthProvider>
