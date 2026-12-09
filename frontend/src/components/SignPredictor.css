@@ -15,7 +15,7 @@
   line-height: 1;
   letter-spacing: -0.04em;
 }
-.pd-letter.is-empty { color: rgba(42, 33, 24, .18); }
+.pd-letter.is-empty { color: color-mix(in srgb, var(--ink) 18%, transparent); }
 .pd-letter.is-word { font-size: 56px; letter-spacing: -0.02em; }
 .pd-pending { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
 

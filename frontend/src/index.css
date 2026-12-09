@@ -325,8 +325,8 @@ body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-
   --ed-ink: #1B1712;
 }
 
-/* Vùng giữ tông tối: trang chủ, đăng nhập/đăng ký (ảnh tràn viền), menu, chân trang, khay camera */
-.ed, .auth-ed, .nav-ed, .foot, .tray {
+/* Tông tối: cả trang khi chọn chế độ Tối; luôn tối ở trang chủ, đăng nhập/đăng ký (ảnh tràn viền), menu, chân trang, khay camera */
+:root[data-theme="dark"], .ed, .auth-ed, .nav-ed, .foot, .tray {
   --ground: #0B0907;
   --ground-deep: #1E1812;
   --on-ground: #F4EBDD;
@@ -402,3 +402,9 @@ body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-
   }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Chế độ Tối: trả lại ánh sân khấu và lớp giấy tối dưới thẻ */
+:root[data-theme="dark"] body { background-image: radial-gradient(ellipse 80% 50% at 20% -10%, rgba(201, 164, 92, .12), transparent 70%); }
+:root[data-theme="dark"] .card3d { box-shadow: 0 2px 1px #211A13, 0 4px 2px #1A140F, 0 6px 3px #120E0A, var(--sh-2); }
+:root[data-theme="dark"] .pr-pile::before { background: #1F1811; }
+:root[data-theme="dark"] .pr-pile::after { background: #120E0A; }
