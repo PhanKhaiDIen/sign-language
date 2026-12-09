@@ -17,8 +17,8 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { user, login } = useAuth();
   const { t } = useI18n();
-
-  if (user) return <Navigate to="/practice" replace />;
+  // Người vừa đăng ký (state từ RegisterPage) đi tới chọn mục tiêu ngày; Navigate này cũng chạy ngay sau khi login() nên phải cùng đích.
+  if (user) return <Navigate to={location.state?.registered ? '/goal' : '/practice'} replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
