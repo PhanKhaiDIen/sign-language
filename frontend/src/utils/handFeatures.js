@@ -35,6 +35,27 @@ export function aspectScale(width, height) {
     };
 }
 
+// Stable identity independent of detection order; never guess missing/duplicate labels.
+export function recordingSlot(results) {
+    const hands = results.multiHandLandmarks ?? [];
+    if (!hands.length || hands.length > 2) return null;
+    const labels = hands.map((_, i) => results.multiHandedness?.[i]?.label);
+    if (labels.some(l => l !== 'Left' && l !== 'Right') || new Set(labels).size !== labels.length) return null;
+    return labels.sort().join('+');
+}
+
+// Append only to an uninterrupted sequence from the same stream and physical hand slots.
+export function collectRecordingFrame(buffer, results, stream) {
+    const slot = recordingSlot(results);
+    if (buffer.slot !== slot || buffer.stream !== stream) {
+        buffer.frames.length = 0;
+        buffer.slot = slot;
+        buffer.stream = stream;
+    }
+    if (slot && stream) buffer.frames.push(extractFeatures(results));
+    return buffer.frames;
+}
+
 function frameSize(results) {
     const img = results.image;
     return {
@@ -86,8 +107,9 @@ export function normalizeFeatures(f) {
 export function rotateFeatures(f, deg) {
     const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), out = [...f];
     for (let i = 0; i < f.length; i += 3) {
-        out[i] = f[i] * c - f[i + 1] * s;
-        out[i + 1] = f[i] * s + f[i + 1] * c;
+        // Raw x uses reference width, raw y reference height. Rotate in square units.
+        out[i] = f[i] * c - f[i + 1] * s / REF_LONG_OVER_SHORT;
+        out[i + 1] = f[i] * s * REF_LONG_OVER_SHORT + f[i + 1] * c;
     }
     return out;
 }
@@ -128,17 +150,18 @@ export function knnPredict(features, dataset, k = KNN_K, threshold = DIST_THRESH
     nearest.forEach(n => { n.dist = Math.sqrt(n.dist); });
 
     // Bỏ phiếu; hoà phiếu thì chọn nhãn có tổng khoảng cách nhỏ hơn
-    const votes = {};
+    const votes = new Map();
     nearest.forEach(n => {
-        const v = votes[n.label] ?? (votes[n.label] = { count: 0, dist: 0 });
+        if (!votes.has(n.label)) votes.set(n.label, { count: 0, dist: 0, nearest: n.dist });
+        const v = votes.get(n.label);
         v.count += 1;
         v.dist += n.dist;
     });
-    const [bestLabel] = Object.entries(votes).sort(
+    const [bestLabel] = [...votes].sort(
         ([, a], [, b]) => b.count - a.count || a.dist - b.dist
     )[0];
 
-    const distance = nearest[0].dist;
+    const distance = votes.get(bestLabel).nearest;
     return { label: distance <= threshold ? bestLabel : null, distance };
 }
 

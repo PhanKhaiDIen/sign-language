@@ -3,6 +3,15 @@
 Trưởng phòng IT (Claude Code) lập kế hoạch, chia việc, review và merge.
 Đọc kèm: `PRODUCT.md` (sản phẩm, nguyên tắc), `DESIGN.md` (ngôn ngữ thiết kế "Edition" — bắt buộc tuân theo).
 
+## Bảng theo dõi (ai làm gì, xem ở đâu)
+
+| Session | Là ai | Tài khoản | Nhánh | Thư mục | Việc | Log / báo cáo |
+|---|---|---|---|---|---|---|
+| **Claude Code** (session "Kết nối Codex…") | Trưởng phòng IT | Claude | `v2/integration` | — | Kế hoạch, review, merge, kiểm tra trên trình duyệt | `HANDOFF.md` |
+| **Codex 1** | Phòng Backend | Codex A (`~/.codex`) | `v2/backend` | `wt-codex1` | API XP/streak/huy hiệu/xếp hạng/chat, DB, sửa lỗi backend | `.agent-logs/codex1.log` → `REPORT_CODEX1.md` |
+| **Codex 2** | Phòng Frontend/UX | Codex B (`~/.codex2`) | `v2/frontend` | `wt-codex2` | Lộ trình học, bài học, HUD, Coach AI, onboarding, rà UI, sửa lỗi frontend | `.agent-logs/codex2.log` → `REPORT_CODEX2.md` |
+| **Dot** (chat "Dot" trong app ChatGPT) | Phòng Camera/ML + QA | ChatGPT | `v2/dot` | `sign-language` | Sửa lỗi camera/KNN/ghi mẫu, viết QA checklist | `REPORT_DOT.md`, `QA_CHECKLIST.md` |
+
 ## Mục tiêu v2
 
 Biến FingSpell từ công cụ luyện chữ thành **ứng dụng học có lộ trình, có động lực quay lại mỗi ngày** (kiểu Duolingo), có **trợ lý AI** hỗ trợ người học, và trông chuyên nghiệp đồng đều trên mọi trang.
