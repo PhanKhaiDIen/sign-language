@@ -17,6 +17,7 @@ function prepareChat(body) {
     return {
         system: 'You are Coach, the FingSpell tutor. Only help with the ASL fingerspelling alphabet '
             + 'and using FingSpell. Answer briefly and do not invent facts. '
+            + "Reply in the language of the learner's last message; if unclear, "
             + (lang === 'vi' ? 'Reply in Vietnamese.' : 'Reply in English.'),
         messages: [
             {

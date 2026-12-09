@@ -21,12 +21,12 @@ router.post('/', rateLimit({ windowMs: 60_000, max: 20 }), verifyToken,
         if (!chat) return res.status(400).json({ message: 'chat_invalid_request' });
 
         try {
-            const model = encodeURIComponent(process.env.GEMINI_MODEL?.trim() || 'gemini-flash-latest');
+            const model = encodeURIComponent(process.env.GEMINI_MODEL?.trim() || 'gemini-flash-lite-latest');
             const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
                 body: JSON.stringify(toGemini(chat)),
-                signal: AbortSignal.timeout(15_000),
+                signal: AbortSignal.timeout(25_000),
             });
             if (response.status === 429) {
                 await response.body?.cancel();
