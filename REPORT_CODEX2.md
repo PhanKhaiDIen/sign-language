@@ -21,3 +21,11 @@
 - Chrome headless could not launch because Windows denied access during startup. The approval request for a browser retry also failed. Verify at 320 px in both locales during integration, including keyboard navigation, Coach, the mobile HUD menu, practice, and progress. Live webcam scoring and permission handling need an interactive pass.
 - Integrate Dot's camera cleanup and tracker fixes, then run the lesson and practice camera scenarios on the merged branch.
 
+
+## F10 — Voice coaching
+
+- Added optional browser speech synthesis for bilingual lesson prompts, praise, and letter-specific handshape hints. Lessons and practice show a gentle nudge after 20 seconds without a detected hand, once per absence.
+- Added a signed-in streak and goal reminder in the navbar. It uses the same Vietnam calendar day as the daily goal, with a localStorage record per account. Speech can wait for the first browser interaction.
+- Progress has a default-off automatic voice setting and a speech-rate slider. Coach replies and Predictor text can still be read on demand. Speech follows the UI language, with browser fallback if a matching voice is missing. The shared helper cancels speech on navigation and unmount, and speech controls are hidden when unavailable. All speech has corresponding visible text.
+- Verified 11 tests with `NODE_OPTIONS=--test-isolation=none` and `npm test`, the production build with `npm run build -- --configLoader native`, and `npm run lint`. The default test and build commands hit `spawn EPERM` in the Windows sandbox. Live webcam and browser audio playback were not tested interactively.
+- Git staging could not create the linked worktree index lock. F10 remains in the worktree.
