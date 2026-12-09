@@ -7,10 +7,12 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>FingSpell — Practice the ASL fingerspelling alphabet</title>
     <meta name="description" content="Recognize the ASL fingerspelling alphabet through your webcam, right in the browser." />
-    <meta name="theme-color" content="#F2EBDD" />
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" defer crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" defer crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" defer crossorigin="anonymous"></script>
+    <meta name="theme-color" content="#0B0907" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="FingSpell — Practice the ASL fingerspelling alphabet" />
+    <meta property="og:description" content="Recognize the ASL fingerspelling alphabet through your webcam, right in the browser." />
+    <!-- MediaPipe chỉ nạp ở trang có camera (useHandTracking); mở sẵn kết nối để nạp nhanh -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   </head>
   <body>
     <div id="root"></div>

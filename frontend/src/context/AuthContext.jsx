@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { setUnauthorizedHandler } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -21,34 +21,48 @@ function loadSession() {
   } catch {
     // localStorage hỏng → coi như chưa đăng nhập
   }
-  localStorage.removeItem('token');
-  localStorage.removeItem('user');
+  clearStoredSession();
   return { token: null, user: null };
+}
+
+function clearStoredSession() {
+  try {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  } catch { /* The current session can still be cleared in memory. */ }
 }
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(loadSession);
+  const activeToken = useRef(session.token);
 
   const login = useCallback((userData, authToken) => {
-    localStorage.setItem('token', authToken);
-    localStorage.setItem('user', JSON.stringify(userData));
+    try {
+      localStorage.setItem('token', authToken);
+      localStorage.setItem('user', JSON.stringify(userData));
+    } catch {
+      clearStoredSession();
+    }
+    activeToken.current = authToken;
     setSession({ token: authToken, user: userData });
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    activeToken.current = null;
+    clearStoredSession();
     setSession({ token: null, user: null });
   }, []);
 
   // Server trả 401 (token hết hạn/không hợp lệ) → đăng xuất, ProtectedRoute sẽ đưa về /login
-  useEffect(() => {
-    setUnauthorizedHandler(logout);
+  useLayoutEffect(() => {
+    setUnauthorizedHandler(token => {
+      if (token === activeToken.current) logout();
+    });
     return () => setUnauthorizedHandler(null);
   }, [logout]);
 
   return (
-    <AuthContext.Provider value={{ user: session.user, token: session.token, login, logout }}>
+    <AuthContext.Provider value={{ user: session.user, token: session.token, session, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

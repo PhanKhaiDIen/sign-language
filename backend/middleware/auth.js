@@ -4,7 +4,7 @@ const pool = require('../config/db');
 // Xác thực JWT: header "Authorization: Bearer <token>"
 const verifyToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
+    const token = authHeader?.match(/^Bearer ([^\s]+)$/i)?.[1];
 
     if (!token) {
         return res.status(401).json({ message: 'Không có token, truy cập bị từ chối' });
@@ -28,7 +28,8 @@ const requireAdmin = async (req, res, next) => {
         }
         next();
     } catch (err) {
-        res.status(500).json({ message: 'Lỗi server', error: err.message });
+        console.error(err);
+        res.status(500).json({ message: 'Lỗi server' });
     }
 };
 

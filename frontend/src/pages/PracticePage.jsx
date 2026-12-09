@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, RotateCcw, Shuffle, SkipForward, XCircle } from 'lucide-react';
 import { useHandTracking } from '../hooks/useHandTracking';
+import { useIdleNudge } from '../hooks/useIdleNudge';
 import { fetchTrainingSamples, savePracticeResult } from '../services/api';
+import { useGamification } from '../context/GamificationContext';
 import { useAuth } from '../context/AuthContext';
 import { errText, useI18n } from '../i18n/I18nContext';
 import { drawHands, extractFeatures, knnPredict, LETTERS } from '../utils/handFeatures';
-import { edgeClass } from '../utils/letters';
+import { edgeClass, MOTION_LETTERS } from '../utils/letters';
 import { gsap, reducedMotion, useDeal, useTilt } from '../motion/motion';
-import { CameraTray, FlipCard, LoadError, Readouts } from '../components/Workbench';
+import { CameraTray, FlipCard, Readouts } from '../components/Workbench';
 import HandShape from '../components/HandShape';
 import './PracticePage.css';
 
@@ -27,10 +29,42 @@ function getRandomLetter(letters, currentLetter) {
 }
 
 export default function PracticePage() {
-  const { token } = useAuth();
-  const { t } = useI18n();
   const [params] = useSearchParams();
-  const [initialLetter] = useState(() => (params.get('letter') || 'A').toUpperCase());
+  const requested = (params.get('letter') || '').toUpperCase();
+  const initialLetter = LETTERS.includes(requested) ? requested : 'A';
+  const { t } = useI18n();
+  const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetchTrainingSamples()
+      .then(dataset => { if (active) setData(dataset); })
+      .catch(err => { if (active) setLoadError(err); });
+    return () => { active = false; };
+  }, [retry]);
+
+  const labels = new Set(data?.map(sample => sample.label));
+  const practiceLetters = LETTERS.filter(letter => labels.has(letter) && !MOTION_LETTERS.includes(letter));
+  if (practiceLetters.length) {
+    const target = practiceLetters.includes(initialLetter) ? initialLetter : practiceLetters[0];
+    return <PracticeSession key={initialLetter} initialLetter={target} dataset={data} practiceLetters={practiceLetters} />;
+  }
+  return <div className="page">
+    <p className="eyebrow">{t('home.edition')}</p>
+    <h1>{t('practice.title')}</h1>
+    {loadError ? <>
+      <p role="alert">{errText(t, loadError)}</p>
+      <button className="btn" onClick={() => { setLoadError(null); setRetry(n => n + 1); }}>{t('learn.retry')}</button>
+    </> : <p role="status">{t(data ? 'learn.noSamples' : 'common.loading')}</p>}
+  </div>;
+}
+
+function PracticeSession({ initialLetter, dataset, practiceLetters }) {
+  const { token } = useAuth();
+  const { applyResult } = useGamification();
+  const { t } = useI18n();
   const scope = useRef(null);
   const cardRef = useRef(null);
   const tiltRef = useRef(null);
@@ -38,7 +72,6 @@ export default function PracticePage() {
   const badPileRef = useRef(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-  const datasetRef = useRef(null);
   const targetRef = useRef(initialLetter);
   const stableLabelRef = useRef(null);
   const stableCountRef = useRef(0);
@@ -47,9 +80,9 @@ export default function PracticePage() {
   const distanceRef = useRef(null);
   const timerRef = useRef(null);
   const stampTimerRef = useRef(null);
+  const tossRef = useRef(null);
+  const saveRevision = useRef(0);
 
-  const [dataset, setDataset] = useState(null);
-  const [loadError, setLoadError] = useState(null);
   const [target, setTarget] = useState(initialLetter);
   const [prediction, setPrediction] = useState(null);
   const [progress, setProgress] = useState(0);
@@ -66,30 +99,12 @@ export default function PracticePage() {
   // Dừng mọi tween của thẻ/chồng thẻ khi rời trang
   useEffect(() => {
     const els = [cardRef.current, okPileRef.current, badPileRef.current];
-    return () => gsap.killTweensOf(els);
+    return () => {
+      tossRef.current?.kill();
+      saveRevision.current += 1;
+      gsap.killTweensOf(els);
+    };
   }, []);
-
-  useEffect(() => {
-    fetchTrainingSamples()
-      .then(data => setDataset(data))
-      .catch(err => setLoadError(err));
-  }, []);
-
-  // Chỉ luyện những chữ cái thực sự có mẫu trong dataset
-  const practiceLetters = useMemo(() => {
-    const labels = [...new Set((dataset || []).map(s => s.label))].filter(l => LETTERS.includes(l));
-    return labels.length > 0 ? labels.sort() : LETTERS;
-  }, [dataset]);
-
-  useEffect(() => { datasetRef.current = dataset; }, [dataset]);
-
-  useEffect(() => {
-    if (!practiceLetters.includes(targetRef.current)) {
-      const first = practiceLetters[0];
-      targetRef.current = first;
-      setTarget(first);
-    }
-  }, [practiceLetters]);
 
   useEffect(() => () => { clearTimeout(timerRef.current); clearTimeout(stampTimerRef.current); }, []);
 
@@ -122,6 +137,12 @@ export default function PracticePage() {
 
   const changeTarget = useCallback((letter) => {
     clearTimeout(timerRef.current);
+    clearTimeout(stampTimerRef.current);
+    tossRef.current?.kill();
+    gsap.set([okPileRef.current, badPileRef.current].filter(Boolean), { clearProps: 'transform' });
+    saveRevision.current += 1;
+    setSaveStatus('');
+    setRevealed(false);
     targetRef.current = letter;
     setTarget(letter);
     setFeedback('ready');
@@ -152,7 +173,7 @@ export default function PracticePage() {
     if (reducedMotion() || !card || !pile) { done(); return; }
     const a = card.getBoundingClientRect();
     const b = pile.getBoundingClientRect();
-    gsap.timeline({ onComplete: done })
+    tossRef.current = gsap.timeline({ onComplete: done })
       .to(card, {
         x: b.left + b.width / 2 - (a.left + a.width / 2),
         y: b.top + b.height / 2 - (a.top + a.height / 2),
@@ -189,9 +210,15 @@ export default function PracticePage() {
     stampTimerRef.current = setTimeout(() => setRevealed(true), STAMP_MS);
     setSaveStatus(t('practice.saving'));
 
+    const revision = ++saveRevision.current;
     savePracticeResult({ targetLabel, predictedLabel: label, isCorrect, distance: distanceRef.current }, token)
-      .then(() => setSaveStatus(t('practice.saved')))
-      .catch(err => setSaveStatus(t('practice.saveFail', { e: errText(t, err) })));
+      .then(result => {
+        applyResult(result);
+        if (saveRevision.current === revision) setSaveStatus(t('practice.saved'));
+      })
+      .catch(err => {
+        if (saveRevision.current === revision) setSaveStatus(t('practice.saveFail', { e: errText(t, err) }));
+      });
 
     clearTimeout(timerRef.current);
     if (isCorrect) {
@@ -200,22 +227,23 @@ export default function PracticePage() {
       // Sai: giữ nguyên chữ cần làm, chỉ lật thẻ lại, không ném vào chồng / chia lại
       timerRef.current = setTimeout(() => { setFeedback('ready'); resetLockState(); }, WRONG_MS);
     }
-  }, [nextTarget, resetLockState, token, t, tossToPile]);
+  }, [applyResult, nextTarget, resetLockState, token, t, tossToPile]);
 
+  const { message, observeHand } = useIdleNudge();
   const onResults = useCallback((results) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    observeHand(results);
     drawHands(canvas, results, { left: '#E9B23A', right: '#5FC2B1', lineWidth: 4, radius: 4 });
 
-    const ds = datasetRef.current;
-    if (!ds || ds.length === 0 || lockedRef.current) return;
+    if (lockedRef.current) return;
 
-    const { label, distance: dist } = knnPredict(extractFeatures(results), ds);
+    const { label, distance: dist } = knnPredict(extractFeatures(results), dataset);
     distanceRef.current = dist;
     setPrediction(label);
 
     // Nhãn điều khiển (space/delete/idle) không tính là một lượt luyện
-    const scorable = label && LETTERS.includes(label);
+    const scorable = label && LETTERS.includes(label) && !MOTION_LETTERS.includes(label);
     if (!scorable || label !== blockedLabelRef.current) blockedLabelRef.current = null;
     if (!scorable || label === blockedLabelRef.current) {
       stableLabelRef.current = null;
@@ -232,11 +260,9 @@ export default function PracticePage() {
     }
     setProgress(Math.min(stableCountRef.current / CONFIRM_FRAMES, 1));
     if (stableCountRef.current >= CONFIRM_FRAMES) commitAttempt(label);
-  }, [commitAttempt]);
+  }, [commitAttempt, dataset, observeHand]);
 
   const camStatus = useHandTracking({ videoRef, onResults });
-
-  if (loadError) return <LoadError message={errText(t, loadError)} />;
 
   const accuracy = stats.attempts > 0 ? Math.round((stats.correct / stats.attempts) * 100) : 0;
   const index = practiceLetters.indexOf(target) + 1;
@@ -257,10 +283,11 @@ export default function PracticePage() {
       </div>
 
       <div className="wb">
-        <CameraTray videoRef={videoRef} ref={canvasRef} loading={!dataset} status={camStatus}>
+        <CameraTray videoRef={videoRef} ref={canvasRef} status={camStatus}>
           <Readouts items={[
             { label: t('cam.sees'), value: prediction ?? t('cam.none') },
           ]} />
+          {message && <p className="voice-idle" role="status">{message}</p>}
         </CameraTray>
 
         <div className="wb-side">
