@@ -30,3 +30,42 @@ CREATE TABLE IF NOT EXISTS practice_results (
     INDEX idx_practice_user (user_id, created_at),
     CONSTRAINT fk_practice_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- Apply after the original schema. New gamification timestamps are stored as UTC.
+CREATE TABLE IF NOT EXISTS user_stats (
+    user_id          INT PRIMARY KEY,
+    xp               BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    streak_current   INT UNSIGNED NOT NULL DEFAULT 0,
+    streak_best      INT UNSIGNED NOT NULL DEFAULT 0,
+    last_active_date DATE NULL,
+    daily_goal       TINYINT UNSIGNED NOT NULL DEFAULT 20,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS xp_events (
+    id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT NOT NULL,
+    amount     INT UNSIGNED NOT NULL,
+    source     VARCHAR(20) NOT NULL,
+    created_at DATETIME(3) NOT NULL,
+    INDEX idx_xp_user_date (user_id, created_at),
+    INDEX idx_xp_week (created_at, user_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS lesson_progress (
+    user_id      INT NOT NULL,
+    lesson_id    VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    stars        TINYINT UNSIGNED NOT NULL,
+    completed_at DATETIME(3) NOT NULL,
+    PRIMARY KEY (user_id, lesson_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS user_achievements (
+    user_id        INT NOT NULL,
+    achievement_id VARCHAR(40) NOT NULL,
+    unlocked_at    DATETIME(3) NOT NULL,
+    PRIMARY KEY (user_id, achievement_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

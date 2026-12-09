@@ -1,12 +1,13 @@
 const pool = require('../config/db');
+const { withUserProgress, readSummary, awardXp } = require('../services/gamification');
 
 const createPracticeResult = async (req, res) => {
   const userId = req.user.userId;
-  const { targetLabel, predictedLabel, isCorrect, distance } = req.body;
+  const { targetLabel, predictedLabel, isCorrect, distance } = req.body ?? {};
 
   if (
-    typeof targetLabel !== 'string' || !targetLabel ||
-    typeof predictedLabel !== 'string' || !predictedLabel ||
+    typeof targetLabel !== 'string' || !targetLabel || [...targetLabel].length > 50 ||
+    typeof predictedLabel !== 'string' || !predictedLabel || [...predictedLabel].length > 50 ||
     typeof isCorrect !== 'boolean' ||
     (distance != null && !Number.isFinite(distance))
   ) {
@@ -17,22 +18,20 @@ const createPracticeResult = async (req, res) => {
     return res.status(400).json({ message: 'isCorrect không khớp với targetLabel/predictedLabel' });
   }
 
-  try {
-    const [result] = await pool.query(
+  const result = await withUserProgress(userId, async (db, now) => {
+    const [insert] = await db.query(
       `INSERT INTO practice_results
         (user_id, target_label, predicted_label, is_correct, distance)
        VALUES (?, ?, ?, ?, ?)`,
       [userId, targetLabel, predictedLabel, isCorrect ? 1 : 0, distance ?? null]
     );
-
-    res.status(201).json({
-      message: 'Đã lưu kết quả luyện tập',
-      resultId: result.insertId,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Lỗi server' });
-  }
+    const xpGained = isCorrect ? 10 : 0;
+    const newAchievements = xpGained
+      ? await awardXp(db, userId, now, { amount: xpGained, source: 'practice' })
+      : [];
+    return { resultId: insert.insertId, xpGained, summary: await readSummary(db, userId, now), newAchievements };
+  });
+  res.status(201).json({ message: 'Đã lưu kết quả luyện tập', ...result });
 };
 
 const getPracticeStats = async (req, res) => {

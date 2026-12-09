@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { inTransaction } = require('../config/transaction');
 
 // 2 tay × 21 điểm × (x, y, z) — phải khớp với frontend/src/utils/handFeatures.js
 const FEATURE_LENGTH = 126;
@@ -44,24 +45,20 @@ const bulkInsertSamples = async (req, res) => {
     });
   }
 
-  const conn = await pool.getConnection();
   try {
-    await conn.beginTransaction();
-    if (replace) await conn.query('DELETE FROM training_samples');
-    const values = samples.map(s => [s.label.trim(), JSON.stringify(s.features)]);
-    await conn.query('INSERT INTO training_samples (label, features) VALUES ?', [values]);
-    await conn.commit();
+    await inTransaction(async conn => {
+      if (replace) await conn.query('DELETE FROM training_samples');
+      const values = samples.map(s => [s.label.trim(), JSON.stringify(s.features)]);
+      await conn.query('INSERT INTO training_samples (label, features) VALUES ?', [values]);
+    });
     res.status(201).json({
       message: replace
         ? `Đã ghi đè dataset trên server bằng ${samples.length} mẫu`
         : `Đã thêm ${samples.length} mẫu lên server`
     });
   } catch (err) {
-    await conn.rollback();
     console.error(err);
     res.status(500).json({ message: 'Lỗi server' });
-  } finally {
-    conn.release();
   }
 };
 
