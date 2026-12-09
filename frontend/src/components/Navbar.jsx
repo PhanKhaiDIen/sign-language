@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { USE_MOCK } from '../services/api';
 import RevealLink from './RevealLink';
+import DailyVoiceReminder from './DailyVoiceReminder';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -115,6 +116,7 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+      <DailyVoiceReminder />
     </header>
   );
 }

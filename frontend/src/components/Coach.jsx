@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { MessageCircle, Send, Volume2, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useVoice } from '../context/VoiceContext';
 import { useI18n } from '../i18n/I18nContext';
 import { fetchPracticeStats, sendChat } from '../services/api';
 import { LETTERS } from '../utils/handFeatures';
@@ -22,6 +23,7 @@ async function getWeakLetters(token) {
 
 function CoachConversation({ token }) {
   const { t, lang } = useI18n();
+  const { available, read, stop } = useVoice();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -42,10 +44,11 @@ function CoachConversation({ token }) {
     return () => { active.current = false; };
   }, []);
 
-  function close() {
+  const close = useCallback(() => {
+    stop();
     setOpen(false);
     launcher.current?.focus();
-  }
+  }, [stop]);
 
   useEffect(() => {
     if (!open) return;
@@ -57,7 +60,7 @@ function CoachConversation({ token }) {
     }
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
-  }, [open]);
+  }, [open, close]);
 
   useEffect(() => {
     if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
@@ -68,6 +71,7 @@ function CoachConversation({ token }) {
     const content = draft.trim();
     if (!token || !content || inFlight.current) return;
 
+    stop();
     inFlight.current = true;
     setPending(content);
     setDraft('');
@@ -113,6 +117,12 @@ function CoachConversation({ token }) {
                 <div className={`coach-message coach-message--${role}`} key={index}>
                   <span className="coach-speaker">{t(role === 'user' ? 'coach.you' : 'coach.title')}</span>
                   <p>{content}</p>
+                  {role === 'assistant' && available && (
+                    <button type="button" className="coach-read btn btn-sm" onClick={() => read(content)}
+                      aria-label={t('voice.readReply')} title={t('voice.readReply')}>
+                      <Volume2 size={16} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

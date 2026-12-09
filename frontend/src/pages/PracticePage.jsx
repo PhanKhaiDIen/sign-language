@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, RotateCcw, Shuffle, SkipForward, XCircle } from 'lucide-react';
 import { useHandTracking } from '../hooks/useHandTracking';
+import { useIdleNudge } from '../hooks/useIdleNudge';
 import { fetchTrainingSamples, savePracticeResult } from '../services/api';
 import { useGamification } from '../context/GamificationContext';
 import { useAuth } from '../context/AuthContext';
@@ -228,9 +229,11 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
     }
   }, [applyResult, nextTarget, resetLockState, token, t, tossToPile]);
 
+  const { message, observeHand } = useIdleNudge();
   const onResults = useCallback((results) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    observeHand(results);
     drawHands(canvas, results, { left: '#E9B23A', right: '#5FC2B1', lineWidth: 4, radius: 4 });
 
     if (lockedRef.current) return;
@@ -257,7 +260,7 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
     }
     setProgress(Math.min(stableCountRef.current / CONFIRM_FRAMES, 1));
     if (stableCountRef.current >= CONFIRM_FRAMES) commitAttempt(label);
-  }, [commitAttempt, dataset]);
+  }, [commitAttempt, dataset, observeHand]);
 
   const camStatus = useHandTracking({ videoRef, onResults });
 
@@ -284,6 +287,7 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
           <Readouts items={[
             { label: t('cam.sees'), value: prediction ?? t('cam.none') },
           ]} />
+          {message && <p className="voice-idle" role="status">{message}</p>}
         </CameraTray>
 
         <div className="wb-side">
