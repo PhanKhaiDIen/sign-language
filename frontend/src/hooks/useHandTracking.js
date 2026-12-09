@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
 
 // hands.js và file model (locateFile) phải cùng phiên bản, nếu lệch thì model không khớp
 const HANDS_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240';
@@ -34,94 +34,117 @@ function isTouchDevice() {
     return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 }
 
+// Own all resources for one specific video. Optional loader supports hardware-free QA.
+export function startTrackingSession(video, getVideo, onStatus, onResults, load = loadMediaPipe) {
+    let closed = false, live = false, raf = 0, stream = null, hands = null, sending = false;
+    let previousTime = null;
+    const useVideoFrames = typeof video.requestVideoFrameCallback === 'function' && typeof video.cancelVideoFrameCallback === 'function';
+    const schedule = () => { raf = useVideoFrames ? video.requestVideoFrameCallback(frame) : requestAnimationFrame(frame); };
+    // A child may remove the tray without re-rendering the hook owner (including
+    // during a pending play/send). DOM removals must not depend on RAF firing.
+    const observer = new MutationObserver(() => { active(); });
+    const closeHands = () => {
+        const model = hands;
+        hands = null;
+        if (model) Promise.resolve().then(() => model.close()).catch(() => {});
+    };
+    function stop() {
+        if (closed) return;
+        closed = true;
+        observer.disconnect();
+        if (useVideoFrames) video.cancelVideoFrameCallback(raf);
+        else cancelAnimationFrame(raf);
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            if (video.srcObject === stream) video.srcObject = null;
+            stream = null;
+        }
+        if (!sending) closeHands();
+    }
+    function active() {
+        if (!closed && (!video.isConnected || getVideo() !== video)) stop();
+        return !closed;
+    }
+    function fail(status) {
+        if (!active()) return;
+        stop();
+        onStatus(status);
+    }
+    async function frame() {
+        if (!active()) return;
+        if (video.readyState >= 2 && (useVideoFrames || video.currentTime !== previousTime)) {
+            previousTime = video.currentTime;
+            sending = true;
+            try { await hands.send({ image: video }); }
+            catch { fail('error'); }
+            finally { sending = false; if (closed) closeHands(); }
+        }
+        if (active()) schedule();
+    }
+    async function start() {
+        await load();
+        if (!active()) return;
+        const env = envStatus();
+        if (env !== 'starting') { fail(env); return; }
+        const mobile = isTouchDevice();
+        hands = new window.Hands({ locateFile: f => `${HANDS_CDN}/${f}` });
+        hands.setOptions({ maxNumHands: 2, modelComplexity: mobile ? 0 : 1,
+            minDetectionConfidence: 0.35, minTrackingConfidence: 0.40 });
+        hands.onResults(results => {
+            if (!active()) return;
+            if (!live) { live = true; onStatus('live'); }
+            onResults(results);
+        });
+        let acquired;
+        try {
+            acquired = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: mobile ? 640 : 1280, height: mobile ? 480 : 720 },
+            });
+        } catch (e) {
+            const name = e?.name;
+            fail(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied'
+                : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'nocam' : 'error');
+            return;
+        }
+        if (!active()) { acquired.getTracks().forEach(track => track.stop()); return; }
+        stream = acquired;
+        video.srcObject = stream;
+        await video.play();
+        if (active()) schedule();
+    }
+    observer.observe(video.ownerDocument, { childList: true, subtree: true });
+    onStatus('starting');
+    start().catch(() => fail('error'));
+    return { video, stop };
+}
+
 // Bật webcam + MediaPipe Hands, gọi onResults(results) cho mỗi frame.
 // MediaPipe được nạp động bằng loadMediaPipe() ở trên.
 // Trả về trạng thái camera: 'starting' | 'live' | 'denied' | 'nocam' | 'insecure' | 'error'.
 export function useHandTracking({ videoRef, onResults }) {
     const onResultsRef = useRef(onResults);
-    const liveRef = useRef(false);
+    const sessionRef = useRef(null);
     const [status, setStatus] = useState(() => navigator.mediaDevices?.getUserMedia ? 'starting' : 'insecure');
 
-    useEffect(() => {
-        onResultsRef.current = onResults;
-    }, [onResults]);
+    const reportStatus = useCallback(value => setStatus(value), []);
+    useEffect(() => { onResultsRef.current = onResults; }, [onResults]);
+    useEffect(() => () => {
+        sessionRef.current?.stop();
+        sessionRef.current = null;
+    }, []);
 
+    // A ref object is stable even when its video is conditionally removed/replaced.
+    // Reconcile the actual element after each React commit; leave unchanged sessions alone.
     useEffect(() => {
         const video = videoRef.current;
+        if (sessionRef.current?.video === video) return;
+        sessionRef.current?.stop();
+        sessionRef.current = null;
         if (!video || !navigator.mediaDevices?.getUserMedia) return;
 
-        let closed = false;
-        let raf = 0;
-        let hands = null;
-
-        loadMediaPipe().then(() => {
-            if (closed) return;
-            const env = envStatus();
-            if (env !== 'starting') { setStatus(env); return; }
-            start();
-        }, () => { if (!closed) setStatus('error'); });
-
-        function start() {
-            const mobile = isTouchDevice();
-
-            hands = new window.Hands({
-                locateFile: f => `${HANDS_CDN}/${f}`
-            });
-
-            hands.setOptions({
-                maxNumHands: 2,
-                // Model nhẹ trên điện thoại để giữ tốc độ khung hình
-                modelComplexity: mobile ? 0 : 1,
-                minDetectionConfidence: 0.35,
-                minTrackingConfidence: 0.40,
-            });
-
-            hands.onResults((results) => {
-                if (closed) return;
-                if (!liveRef.current) { liveRef.current = true; setStatus('live'); }
-                onResultsRef.current(results);
-            });
-
-            // Mỗi frame gửi hình cho Hands, đợi xong mới lấy frame kế (không dồn hàng đợi)
-            const loop = async () => {
-                if (closed) return;
-                if (video.readyState >= 2) {
-                    try {
-                        await hands.send({ image: video });
-                    } catch {
-                        // hands đã bị close giữa chừng khi unmount
-                    }
-                }
-                raf = requestAnimationFrame(loop);
-            };
-
-            // Tự gọi getUserMedia thay cho camera_utils: thư viện đó bật alert() tiếng Anh khi bị từ chối quyền.
-            // Điện thoại: độ phân giải thấp hơn cho nhẹ. Điện thoại cầm dọc sẽ trả về khung dọc;
-            // extractFeatures/drawHands tự xử lý tỉ lệ nên không bị méo.
-            navigator.mediaDevices.getUserMedia({
-                video: { facingMode: 'user', width: mobile ? 640 : 1280, height: mobile ? 480 : 720 },
-            }).then(async stream => {
-                if (closed) { stream.getTracks().forEach(t => t.stop()); return; }
-                video.srcObject = stream;
-                await video.play();
-                loop();
-            }).catch(e => {
-                if (closed) return;
-                const n = e?.name;
-                setStatus(n === 'NotAllowedError' || n === 'SecurityError' ? 'denied'
-                    : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'nocam'
-                    : 'error');
-            });
-        }
-
-        return () => {
-            closed = true;
-            cancelAnimationFrame(raf);
-            // Tắt hẳn webcam (đèn camera) khi rời trang
-            video.srcObject?.getTracks?.().forEach(t => t.stop());
-            hands?.close();
-        };
-    }, [videoRef]);
-
+        sessionRef.current = startTrackingSession(
+            video, () => videoRef.current, reportStatus, results => onResultsRef.current(results)
+        );
+    });
     return status;
 }
