@@ -103,7 +103,9 @@ export function startTrackingSession(video, getVideo, onStatus, onResults, load 
         } catch (e) {
             const name = e?.name;
             fail(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied'
-                : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'nocam' : 'error');
+                : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'nocam'
+                : name === 'NotReadableError' || name === 'AbortError' ? 'busy' : 'error');
+            if (name !== 'NotAllowedError') console.error('[camera]', name, e?.message);
             return;
         }
         if (!active()) { acquired.getTracks().forEach(track => track.stop()); return; }
@@ -114,13 +116,13 @@ export function startTrackingSession(video, getVideo, onStatus, onResults, load 
     }
     observer.observe(video.ownerDocument, { childList: true, subtree: true });
     onStatus('starting');
-    start().catch(() => fail('error'));
+    start().catch(err => { console.error('[camera]', err?.name || err); fail('error'); });
     return { video, stop };
 }
 
 // Bật webcam + MediaPipe Hands, gọi onResults(results) cho mỗi frame.
 // MediaPipe được nạp động bằng loadMediaPipe() ở trên.
-// Trả về trạng thái camera: 'starting' | 'live' | 'denied' | 'nocam' | 'insecure' | 'error'.
+// Trả về trạng thái camera: 'starting' | 'live' | 'denied' | 'nocam' | 'busy' | 'insecure' | 'error'.
 export function useHandTracking({ videoRef, onResults }) {
     const onResultsRef = useRef(onResults);
     const sessionRef = useRef(null);

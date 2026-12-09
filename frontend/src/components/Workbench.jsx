@@ -7,6 +7,7 @@ import './Workbench.css';
 const CAM_FAIL = {
   denied: ['cam.denied', 'cam.deniedHelp'],
   nocam: ['cam.noCamera', null],
+  busy: ['cam.busy', null],
   insecure: ['cam.insecure', null],
   error: ['cam.error', null],
 };
