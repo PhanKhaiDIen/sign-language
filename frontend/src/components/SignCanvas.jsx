@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { errText, useI18n } from '../i18n/I18nContext';
 import {
   CONTROL_LABELS, FEATURE_LENGTH, LETTERS,
-  drawHands, extractFeatures, hasHands, isValidSample,
+  drawHands, collectRecordingFrame, isValidSample,
 } from '../utils/handFeatures';
 import { edgeClass } from '../utils/letters';
 import { useDeal, useTiltAll } from '../motion/motion';
@@ -28,7 +28,7 @@ function loadDataset() {
 }
 
 function countByLabel(dataset) {
-  const c = {};
+  const c = Object.create(null);
   dataset.forEach(s => { c[s.label] = (c[s.label] || 0) + 1; });
   return c;
 }
@@ -71,7 +71,7 @@ export default function SignCanvas() {
   useEffect(() => { datasetRef.current = dataset; }, [dataset]);
 
   // Refs dùng trong vòng lặp frame realtime (MediaPipe)
-  const captureBuffer = useRef([]);
+  const captureBuffer = useRef({ frames: [], slot: null, stream: null });
   const recordingRef = useRef(false);
   const recordingLabelRef = useRef(LETTERS[0]);
   const countdownTimerRef = useRef(null);
@@ -87,13 +87,10 @@ export default function SignCanvas() {
     drawHands(canvas, results, { left: '#E9B23A', right: '#5FC2B1' });
 
     // Chỉ lấy frame có tay; frame trống sẽ kéo trung bình về 0 và làm hỏng mẫu
-    if (!recordingRef.current || !hasHands(results)) return;
-
-    captureBuffer.current.push(extractFeatures(results));
-    setBufferCount(captureBuffer.current.length);
-
-    if (captureBuffer.current.length >= HOLD_FRAMES) {
-      const frames = captureBuffer.current;
+    if (!recordingRef.current) return;
+    const frames = collectRecordingFrame(captureBuffer.current, results, videoRef.current?.srcObject);
+    setBufferCount(frames.length);
+    if (frames.length >= HOLD_FRAMES) {
       const avg = new Array(FEATURE_LENGTH).fill(0);
       frames.forEach(f => f.forEach((v, i) => { avg[i] += v / frames.length; }));
 
@@ -101,7 +98,7 @@ export default function SignCanvas() {
       const n = datasetRef.current.filter(s => s.label === l).length + 1;
       clearTimeout(timeoutRef.current);
       recordingRef.current = false;
-      captureBuffer.current = [];
+      captureBuffer.current = { frames: [], slot: null, stream: null };
       setIsRecording(false);
       setBufferCount(0);
       setDataset(prev => [...prev, { label: l, features: avg }]);
@@ -125,7 +122,7 @@ export default function SignCanvas() {
       setCountdown(c);
       if (c <= 0) {
         clearInterval(countdownTimerRef.current);
-        captureBuffer.current = [];
+        captureBuffer.current = { frames: [], slot: null, stream: null };
         setBufferCount(0);
         recordingRef.current = true;
         setIsRecording(true);
@@ -155,7 +152,7 @@ export default function SignCanvas() {
     clearInterval(countdownTimerRef.current);
     clearTimeout(timeoutRef.current);
     recordingRef.current = false;
-    captureBuffer.current = [];
+    captureBuffer.current = { frames: [], slot: null, stream: null };
     setCountdown(0);
     setIsRecording(false);
     setBufferCount(0);
