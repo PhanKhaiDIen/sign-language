@@ -20,3 +20,11 @@ test('Coach language and scope stay in the system prompt and context travels as 
     assert.match(chat.messages[0].content, /"weakLetters":\["A"\]/);
     assert.deepEqual(chat.messages[1], { role: message.role, content: message.content });
 });
+
+test('toGemini maps roles and system prompt to Gemini format', () => {
+    const { toGemini } = require('./coach');
+    const body = toGemini({ system: 'S', messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'yo' }] });
+    assert.deepEqual(body.systemInstruction, { parts: [{ text: 'S' }] });
+    assert.deepEqual(body.contents.map(c => c.role), ['user', 'model']);
+    assert.equal(body.contents[1].parts[0].text, 'yo');
+});

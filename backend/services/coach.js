@@ -32,4 +32,16 @@ function prepareChat(body) {
     };
 }
 
-module.exports = { prepareChat };
+// Đổi sang định dạng Gemini generateContent: assistant → model, system → systemInstruction.
+function toGemini({ system, messages }) {
+    return {
+        systemInstruction: { parts: [{ text: system }] },
+        contents: messages.map(({ role, content }) => ({
+            role: role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: content }],
+        })),
+        generationConfig: { maxOutputTokens: 600 },
+    };
+}
+
+module.exports = { prepareChat, toGemini };
