@@ -46,7 +46,7 @@
   background: transparent;
   background-image: none;
   color: var(--on-ground-2);
-  border: 2px dashed rgba(244, 235, 221, .2);
+  border: 2px dashed rgba(42, 33, 24, .2);
   box-shadow: none;
 }
 .pg-cell-letter { position: relative; font-size: clamp(20px, 2.4vw, 34px); font-weight: 900; line-height: 1; }

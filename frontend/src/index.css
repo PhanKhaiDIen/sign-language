@@ -12,20 +12,20 @@
 @import 'lenis/dist/lenis.css';
 
 :root {
-  /* Nền đêm */
-  --ground: #0B0907;
-  --ground-deep: #1E1812;
-  --on-ground: #F4EBDD;
-  --on-ground-2: #B4AA9A;
+  /* Nền giấy kem sáng (trang chủ, đăng nhập, menu, chân trang, khay camera giữ tông tối — xem .ed bên dưới) */
+  --ground: #F6F0E6;
+  --ground-deep: #EADFCC;
+  --on-ground: #2A2118;
+  --on-ground-2: #6B5E4E;
   --tray: #050403;
 
-  /* Thẻ kính tối */
-  --paper: #17120D;
-  --paper-2: #241C15;
-  --ink: #F4EBDD;
-  --ink-2: #B4AA9A;
-  --line: rgba(244, 235, 221, .14);
-  --accent: #C9A45C;
+  /* Thẻ giấy trắng */
+  --paper: #FFFDF9;
+  --paper-2: #F1E8DA;
+  --ink: #2A2118;
+  --ink-2: #6B5E4E;
+  --line: rgba(42, 33, 24, .14);
+  --accent: #A8823A;
   /* nền đậm cho phần tử "đang chọn" (trước đây dùng --ink làm nền) */
   --solid: #C9A45C;
   --on-solid: #1B1712;
@@ -41,9 +41,9 @@
   --ok: #3F9C8C;
   --ok-ink: #0B2E28;
   --ok-soft: rgba(63, 156, 140, .28);
-  --ok-text: #8FDCCB;
+  --ok-text: #1F6B5E;
   --bad: #E2603F;
-  --bad-ink: #F7C4B5;
+  --bad-ink: #9A3418;
   --bad-soft: rgba(226, 96, 63, .26);
   --mid-soft: rgba(233, 178, 58, .26);
   --wait: #E9B23A;
@@ -53,10 +53,10 @@
   --r-chip: 10px;
 
   /* Bóng luôn có độ lệch và độ mờ */
-  /* viền tóc kem + bóng đen sâu: thẻ tối vẫn tách khỏi nền đêm */
-  --sh-1: inset 0 0 0 1px rgba(244, 235, 221, .1), 0 10px 24px -10px rgba(0, 0, 0, .8);
-  --sh-2: inset 0 0 0 1px rgba(244, 235, 221, .14), 0 28px 50px -20px rgba(0, 0, 0, .9);
-  --sh-press: inset 0 0 0 1px rgba(244, 235, 221, .1), 0 3px 8px -4px rgba(0, 0, 0, .8);
+  /* viền tóc nâu + bóng nâu mềm: thẻ trắng tách khỏi nền kem */
+  --sh-1: inset 0 0 0 1px rgba(42, 33, 24, .08), 0 10px 24px -12px rgba(42, 33, 24, .28);
+  --sh-2: inset 0 0 0 1px rgba(42, 33, 24, .1), 0 28px 50px -22px rgba(42, 33, 24, .35);
+  --sh-press: inset 0 0 0 1px rgba(42, 33, 24, .08), 0 3px 8px -4px rgba(42, 33, 24, .3);
 
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --font: 'Inter', system-ui, sans-serif;
@@ -64,7 +64,7 @@
   --page-x: clamp(16px, 4vw, 48px);
   --max: 1320px;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -135,9 +135,9 @@ p { text-wrap: pretty; }
   position: relative;
   will-change: transform;
   box-shadow:
-    0 2px 1px #211A13,
-    0 4px 2px #1A140F,
-    0 6px 3px #120E0A,
+    0 2px 1px #E6DBC9,
+    0 4px 2px #DCCFBA,
+    0 6px 3px #D2C3AB,
     var(--sh-2);
 }
 
@@ -242,7 +242,7 @@ p { text-wrap: pretty; }
   --btn-ink: currentColor;
   box-shadow: inset 0 0 0 2px currentColor;
 }
-.btn-ghost:hover { box-shadow: inset 0 0 0 2px currentColor; background: rgba(244, 235, 221, .08); }
+.btn-ghost:hover { box-shadow: inset 0 0 0 2px currentColor; background: color-mix(in srgb, currentColor 9%, transparent); }
 .paper .btn-ghost:hover { background: var(--paper-2); }
 .btn-sm { min-height: 44px; padding: 0 14px; font-size: 14px; }
 
@@ -311,6 +311,34 @@ body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-
 
 /* ---------- "Edition" (DESIGN.md): token và thành phần dùng chung cho trang chủ + đăng nhập ---------- */
 :root {
+  /* Giá trị sáng cho các trang học (Lộ trình, Coach…); .ed bên dưới trả lại tông tối */
+  --ed-night: #F6F0E6;
+  --ed-night-2: #FFFDF9;
+  --ed-cream: #2A2118;
+  --ed-mute: rgba(42, 33, 24, .64);
+  --ed-hair: rgba(42, 33, 24, .18);
+  --ed-gold: #A8823A;
+  --ed-gold-hi: #8A6A2C;
+  --ed-ink: #1B1712;
+}
+
+/* Vùng giữ tông tối: trang chủ, đăng nhập/đăng ký (ảnh tràn viền), menu, chân trang, khay camera */
+.ed, .auth-ed, .nav-ed, .foot, .tray {
+  --ground: #0B0907;
+  --ground-deep: #1E1812;
+  --on-ground: #F4EBDD;
+  --on-ground-2: #B4AA9A;
+  --paper: #17120D;
+  --paper-2: #241C15;
+  --ink: #F4EBDD;
+  --ink-2: #B4AA9A;
+  --line: rgba(244, 235, 221, .14);
+  --accent: #C9A45C;
+  --ok-text: #8FDCCB;
+  --bad-ink: #F7C4B5;
+  --sh-1: inset 0 0 0 1px rgba(244, 235, 221, .1), 0 10px 24px -10px rgba(0, 0, 0, .8);
+  --sh-2: inset 0 0 0 1px rgba(244, 235, 221, .14), 0 28px 50px -20px rgba(0, 0, 0, .9);
+  --sh-press: inset 0 0 0 1px rgba(244, 235, 221, .1), 0 3px 8px -4px rgba(0, 0, 0, .8);
   --ed-night: #0B0907;
   --ed-night-2: #17120D;
   --ed-cream: #F4EBDD;
@@ -318,7 +346,7 @@ body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-
   --ed-hair: rgba(244, 235, 221, .22);
   --ed-gold: #C9A45C;
   --ed-gold-hi: #F1D9A0;
-  --ed-ink: #1B1712;
+  color-scheme: dark;
 }
 
 .serif { font-family: var(--font-display); font-style: italic; font-weight: 500; }
@@ -348,7 +376,7 @@ body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-
 .pill-gold { background: var(--ed-gold); color: var(--ed-ink); }
 .pill-gold:hover { background: var(--ed-gold-hi); }
 .pill-line { box-shadow: inset 0 0 0 1px var(--ed-cream); color: var(--ed-cream); }
-.pill-line:hover { background: rgba(244, 235, 221, .1); }
+.pill-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 
 
 /* ---------- Chuyển cảnh giữa trang (View Transitions): gợn sóng ----------

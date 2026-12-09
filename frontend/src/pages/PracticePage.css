@@ -127,8 +127,8 @@
   z-index: -1;
   box-shadow: var(--sh-1);
 }
-.pr-pile::before { transform: translate(4px, 5px) rotate(2.5deg); background: #1F1811; }
-.pr-pile::after { transform: translate(-3px, 9px) rotate(-2deg); background: #120E0A; z-index: -2; }
+.pr-pile::before { transform: translate(4px, 5px) rotate(2.5deg); background: #EFE5D5; }
+.pr-pile::after { transform: translate(-3px, 9px) rotate(-2deg); background: #E4D7C3; z-index: -2; }
 .pr-pile-mark {
   flex: none;
   width: 44px; height: 44px;
@@ -167,7 +167,7 @@
   background: transparent;
   background-image: none;
   color: var(--on-ground-2);
-  border: 2px dashed rgba(244, 235, 221, .2);
+  border: 2px dashed rgba(42, 33, 24, .2);
   box-shadow: none;
   cursor: not-allowed;
 }
