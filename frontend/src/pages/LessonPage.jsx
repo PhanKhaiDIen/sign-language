@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useGamification } from '../context/GamificationContext';
 import { errText, useI18n } from '../i18n/I18nContext';
 import { useHandTracking } from '../hooks/useHandTracking';
+import { useIdleNudge } from '../hooks/useIdleNudge';
+import { useVoice } from '../context/VoiceContext';
 import { CameraTray, Readouts } from '../components/Workbench';
 import HandShape from '../components/HandShape';
 import { completeLesson, fetchPracticeStats, fetchTrainingSamples } from '../services/api';
@@ -19,8 +21,10 @@ function LessonCamera({ dataset, onSign }) {
   const hold = useRef({ label: null, frames: 0, blocked: null });
   const [prediction, setPrediction] = useState({});
   const { t } = useI18n();
+  const { message, observeHand } = useIdleNudge();
   const onResults = useCallback(results => {
     if (!canvasRef.current) return;
+    observeHand(results);
     drawHands(canvasRef.current, results);
     const { label, distance } = knnPredict(extractFeatures(results), dataset);
     const state = hold.current;
@@ -33,7 +37,7 @@ function LessonCamera({ dataset, onSign }) {
       state.blocked = label;
       onSign(label);
     }
-  }, [dataset, onSign]);
+  }, [dataset, observeHand, onSign]);
   const status = useHandTracking({ videoRef, onResults });
   return (
     <CameraTray videoRef={videoRef} ref={canvasRef} status={status}>
@@ -42,6 +46,7 @@ function LessonCamera({ dataset, onSign }) {
         { label: t('learn.distance'), value: Number.isFinite(prediction.distance) ? prediction.distance.toFixed(3) : '—' },
         { label: t('learn.hold'), value: Math.round((prediction.frames ?? 0) * 100 / HOLD_FRAMES) + '%' },
       ]} />
+      {message && <p className="voice-idle" role="status">{message}</p>}
     </CameraTray>
   );
 }
@@ -50,6 +55,7 @@ function Player({ lesson, dataset, prompts }) {
   const { token } = useAuth();
   const { applyResult } = useGamification();
   const { t } = useI18n();
+  const { enabled, read, stop } = useVoice();
   const game = useRef(START);
   const [frame, setFrame] = useState(START);
   const [result, setResult] = useState(null);
@@ -66,7 +72,11 @@ function Player({ lesson, dataset, prompts }) {
       next = { index, letter: letter + 1, correct, feedback: 'signed' };
     } else {
       const right = label === word[letter];
-      next = { index: index + 1, letter: 0, correct: correct + Number(right), feedback: right ? 'signed' : label ? 'missed' : 'skipped' };
+      next = {
+        index: index + 1, letter: 0, correct: correct + Number(right),
+        feedback: right ? 'signed' : label ? 'missed' : 'skipped',
+        missedLetter: label && !right ? word[letter] : null,
+      };
     }
     game.current = next;
     setFrame(next);
@@ -90,8 +100,24 @@ function Player({ lesson, dataset, prompts }) {
   }
 
   const word = prompts[frame.index];
+  const prompt = word ? t('voice.prompt', { l: word[frame.letter] }) : '';
+  const hint = frame.missedLetter ? t('voice.hint', {
+    l: frame.missedLetter, hint: t(`voice.hints.${frame.missedLetter}`),
+  }) : '';
+  const feedback = frame.feedback === 'signed' ? t('voice.praise')
+    : frame.feedback ? t('learn.' + frame.feedback) : '';
+  const line = [frame.feedback === 'signed' ? feedback : hint, prompt].filter(Boolean).join(' ');
+  const readLine = useEffectEvent(() => read(line));
+  useEffect(() => {
+    if (!enabled || !line) return;
+    const timer = setTimeout(() => readLine(), 0);
+    return () => { clearTimeout(timer); stop(); };
+  }, [enabled, line, frame, stop]);
+
+  const feedbackText = <p role="status">{[feedback, hint].filter(Boolean).join(' ')}</p>;
   if (!word) return (
     <div className="paper lesson-panel">
+      {feedbackText}
       <h2>{t('learn.finished')}</h2>
       <p>{t('learn.accuracy', { n: Math.round(frame.correct * 100 / prompts.length) })}</p>
       {result ? <>
@@ -110,10 +136,10 @@ function Player({ lesson, dataset, prompts }) {
       <div className="paper lesson-panel">
         <p>{t('practice.of', { i: frame.index + 1, n: prompts.length })}</p>
         <h2>{word}</h2>
-        <p>{t('practice.srTarget', { l: word[frame.letter] })}</p>
+        <p>{prompt}</p>
         <HandShape letter={word[frame.letter]} />
         <p>{t('practice.hold')}</p>
-        <p role="status">{frame.feedback && t('learn.' + frame.feedback)}</p>
+        {feedbackText}
         <button className="btn" onClick={() => answer(null)}>{t('practice.next')}</button>
       </div>
     </div>

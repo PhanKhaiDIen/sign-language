@@ -8,6 +8,7 @@ import { LETTERS } from '../utils/handFeatures';
 import { edgeClass, MOTION_LETTERS } from '../utils/letters';
 import { useDeal, useTiltAll } from '../motion/motion';
 import ProgressRewards from '../components/ProgressRewards';
+import VoiceSettings from '../components/VoiceSettings';
 import './ProgressPage.css';
 
 // "Thuộc" chỉ khi đã thử ít nhất 3 lần và đúng từ 80%
@@ -73,6 +74,8 @@ export default function ProgressPage() {
           <RefreshCw size={16} className={loading ? 'wb-spin' : ''} aria-hidden="true" /> {t('progress.refresh')}
         </button>
       </div>
+
+      <VoiceSettings />
 
       {error && <p className="error-note" role="alert"><AlertCircle size={18} aria-hidden="true" /> {errText(t, error)}</p>}
 
