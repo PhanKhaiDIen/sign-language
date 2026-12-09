@@ -4,7 +4,7 @@ Ngôn ngữ thiết kế cho trang chủ FingSpell. Cảm hứng: các trang "Ed
 (cuộn tới đâu kể chuyện tới đó, mỗi cảnh một khung hình lớn). Hình ảnh là **ảnh phim điện ảnh hiện đại**
 (film still 35mm, ánh sáng tương phản, hạt phim, tông hổ phách–xanh mòng két), không phải tranh cổ.
 Nội dung luôn là ngôn ngữ ký hiệu ASL: bàn tay là nhân vật chính của mọi cảnh.
-Ảnh do AI vẽ theo prompt ở `.forge/prompts-modern/`, xuất ra `frontend/public/images/edition/*.webp`.
+Ảnh minh hoạ nằm ở `frontend/public/images/edition/*.webp`.
 
 ## 1. Visual Theme & Atmosphere
 
@@ -48,7 +48,7 @@ Font serif phải có dấu tiếng Việt chồng (ầ, ấ, ở…). Georgia *
 - **Chapter index**: danh sách số La Mã + tên chương, cố định mép trái (desktop), chương đang xem sáng `--ed-cream` và dịch 8px.
 - **Nút**: hình viên thuốc (`border-radius: 999px`). Chính: nền `--ed-gold`, chữ `--ed-ink`. Phụ: viền 1px `--ed-cream`, nền trong.
 - **Thẻ kính** (chỉ số nhỏ trên cảnh): nền `rgba(23,18,13,.55)` + `backdrop-filter: blur(14px)`, viền `--ed-hair`, bo 14px.
-- **Logo**: monogram F và S lồng nhau trong vòng tròn mảnh (Codex vẽ, prompt ở `.forge/prompts-logo/d-monogram.txt`). File `frontend/public/images/logo-mark.png` dùng làm `mask` CSS, màu theo nền: `#C9A45C` trên nền tối, `#A8823A` trên nền sáng. Chữ "FingSpell" cạnh logo là chữ thật, Cormorant Garamond 600. Favicon: monogram vàng trên ô bo tròn nền `--ed-night`.
+- **Logo**: monogram F và S lồng nhau trong vòng tròn mảnh. File `frontend/public/images/logo-mark.png` dùng làm `mask` CSS, màu theo nền: `#C9A45C` trên nền tối, `#A8823A` trên nền sáng. Chữ "FingSpell" cạnh logo là chữ thật, Cormorant Garamond 600. Favicon: monogram vàng trên ô bo tròn nền `--ed-night`.
 - **Thẻ chữ cái**: giữ nguyên thẻ giấy có mép màu của app (component `FlipTile`, `HandShape`).
 
 ## 5. Layout Principles

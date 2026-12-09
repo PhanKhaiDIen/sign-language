@@ -1,6 +1,6 @@
 # FingSpell v2 · Checklist QA sau tích hợp
 
-**Trạng thái: chưa chạy thủ công.** 14 test tự động của Dot không thay các bước dưới. Người kiểm thử ghi cho mỗi hàng: ☐ đạt / ☐ lỗi / ☐ bị chặn, commit tích hợp, trình duyệt/thiết bị, dữ liệu đầu và kết quả thực tế. Chỉ chụp UI đã che thông tin cá nhân; không lưu ảnh camera. Dùng tài khoản và dữ liệu thử, không thử trên production.
+**Trạng thái: chưa chạy thủ công.** Các test tự động không thay các bước dưới. Người kiểm thử ghi cho mỗi hàng: ☐ đạt / ☐ lỗi / ☐ bị chặn, commit tích hợp, trình duyệt/thiết bị, dữ liệu đầu và kết quả thực tế. Chỉ chụp UI đã che thông tin cá nhân; không lưu ảnh camera. Dùng tài khoản và dữ liệu thử, không thử trên production.
 
 **Chuẩn bị:** chạy `npm run dev:mock` từ frontend trên nhánh đã tích hợp; lặp các mục lưu dữ liệu/quyền truy cập trên backend test. Chuẩn bị tài khoản mới, tài khoản đã có chữ yếu và lịch sử hôm trước (múi giờ Việt Nam), tài khoản admin. Không tự thay đồng hồ hay dữ liệu thật. Khi không có thiết bị/khóa dịch vụ, đánh dấu bị chặn, không ghi đạt.
 
