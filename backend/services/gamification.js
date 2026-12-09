@@ -73,8 +73,17 @@ async function withUserProgress(userId, work) {
     });
 }
 
-async function awardXp(db, userId, now, { amount, source, stars }) {
+// Kết quả do trình duyệt chấm nên không kiểm chứng được: trần XP/ngày để bảng xếp hạng không bị farm.
+const DAILY_XP_CAP = 500;
+
+async function awardXp(db, userId, now, { amount: requested, source, stars }) {
     const stats = await getStats(db, userId);
+    const [[today]] = await db.query(
+        `SELECT COALESCE(SUM(amount), 0) AS xp FROM xp_events
+         WHERE user_id = ? AND created_at >= ? AND created_at < ?`,
+        [userId, ...dateRange(vietnamDate(now), 1)]
+    );
+    const amount = Math.max(0, Math.min(requested, DAILY_XP_CAP - Number(today.xp)));
     const xp = stats.xp + amount;
     const streak = advanceStreak(stats.streak, vietnamDate(now));
     const timestamp = sqlTimestamp(now);
@@ -114,7 +123,7 @@ async function awardXp(db, userId, now, { amount, source, stars }) {
             [newAchievements.map(id => [userId, id, timestamp])]
         );
     }
-    return newAchievements;
+    return { xpGained: amount, newAchievements };
 }
 
 function getSummary(userId) {
@@ -139,8 +148,7 @@ function completeLesson(userId, lessonId, stars) {
              ON DUPLICATE KEY UPDATE stars = GREATEST(stars, ?), completed_at = ?`,
             [userId, lessonId, stars, timestamp, stars, timestamp]
         );
-        const xpGained = 20 + 10 * stars;
-        const newAchievements = await awardXp(db, userId, now, { amount: xpGained, source: 'lesson', stars });
+        const { xpGained, newAchievements } = await awardXp(db, userId, now, { amount: 20 + 10 * stars, source: 'lesson', stars });
         return { xpGained, stars, summary: await readSummary(db, userId, now), newAchievements };
     });
 }

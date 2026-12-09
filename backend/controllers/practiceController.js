@@ -25,10 +25,9 @@ const createPracticeResult = async (req, res) => {
        VALUES (?, ?, ?, ?, ?)`,
       [userId, targetLabel, predictedLabel, isCorrect ? 1 : 0, distance ?? null]
     );
-    const xpGained = isCorrect ? 10 : 0;
-    const newAchievements = xpGained
-      ? await awardXp(db, userId, now, { amount: xpGained, source: 'practice' })
-      : [];
+    const { xpGained, newAchievements } = isCorrect
+      ? await awardXp(db, userId, now, { amount: 10, source: 'practice' })
+      : { xpGained: 0, newAchievements: [] };
     return { resultId: insert.insertId, xpGained, summary: await readSummary(db, userId, now), newAchievements };
   });
   res.status(201).json({ message: 'Đã lưu kết quả luyện tập', ...result });
