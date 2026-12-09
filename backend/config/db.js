@@ -11,8 +11,7 @@ function buildSsl() {
     if (fs.existsSync(caPath)) {
         return { ca: fs.readFileSync(caPath), rejectUnauthorized: true };
     }
-    console.warn(`[db] DB_SSL=true nhưng không thấy file CA ở ${caPath} — dùng SSL không kiểm tra chứng chỉ`);
-    return { rejectUnauthorized: false };
+    throw new Error(`[db] DB_SSL=true requires a CA certificate at ${caPath} (set DB_SSL_CA)`);
 }
 
 const missing = ['DB_HOST', 'DB_USER', 'DB_NAME'].filter(k => !process.env[k]);
