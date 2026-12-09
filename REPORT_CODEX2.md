@@ -29,3 +29,12 @@
 - Progress has a default-off automatic voice setting and a speech-rate slider. Coach replies and Predictor text can still be read on demand. Speech follows the UI language, with browser fallback if a matching voice is missing. The shared helper cancels speech on navigation and unmount, and speech controls are hidden when unavailable. All speech has corresponding visible text.
 - Verified 11 tests with `NODE_OPTIONS=--test-isolation=none` and `npm test`, the production build with `npm run build -- --configLoader native`, and `npm run lint`. The default test and build commands hit `spawn EPERM` in the Windows sandbox. Live webcam and browser audio playback were not tested interactively.
 - Git staging could not create the linked worktree index lock. F10 remains in the worktree.
+
+## Round 2
+
+- Rebuilt Learn as a winding Edition path with unit ranges and progress, 68 px lesson nodes, a gold track, and bilingual lesson cards. The path uses the existing curriculum and gamification data, including zero-star completions. Smart review and lesson routes remain available.
+- The current step scrolls into view after navigation and gets a gold ring and Start cue. Reduced-motion preferences remove the pulse and animated scrolling. Buttons announce their state and support keyboard navigation. Lesson cards close with Escape, focus leaving the step, or an outside click.
+- The English motion-letter copy is now `{l}: motion letter, shown in the Guide only.`
+- All 11 frontend tests passed with `NODE_OPTIONS=--test-isolation=none`. The production build passed with `npm run build -- --configLoader native`. The default invocations hit Windows `spawn EPERM`. Lint and `git diff --check` passed.
+- Reviewed the 320 px layout in source and calculated contrast for the lesson cards and nodes. Muted text on the card is 6.6:1, gold on the card is 7.9:1, and dark text on gold is 7.6:1. Windows denied headless Chrome startup, so the 320 px layout and keyboard interactions still need browser verification.
+- Git staging could not create the linked worktree's index lock. Round 2 remains in the worktree.
