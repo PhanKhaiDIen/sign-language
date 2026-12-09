@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Flame, LogOut, Menu, X } from 'lucide-react';
+import { Flame, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useGamification } from '../context/GamificationContext';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -14,10 +14,18 @@ export default function Navbar() {
   const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
   const { summary, loading, error, refresh } = useGamification();
-  // Mọi trang đều tối (Edition). Trang chủ và đăng nhập/đăng ký là cảnh ảnh tràn viền: thanh điều hướng nổi trên ảnh
+  // Trang học theo chế độ Sáng/Tối; trang chủ và đăng nhập/đăng ký là cảnh ảnh tràn viền: thanh điều hướng nổi trên ảnh
   const { pathname } = useLocation();
   const onPhoto = ['/', '/login', '/register'].includes(pathname);
   const [open, setOpen] = useState(false);
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+  const toggleTheme = () => {
+    const next = !dark;
+    setDark(next);
+    if (next) document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('theme', next ? 'dark' : 'light'); } catch { /* trình duyệt chặn lưu: vẫn đổi trong phiên này */ }
+  };
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -86,6 +94,10 @@ export default function Navbar() {
           ) : error ? <button className="btn" onClick={refresh}>{t('learn.retry')}</button>
             : loading && <span role="status">{t('common.loading')}</span>)}
           <div className="nav-tools">
+            <button className="nav-icon" onClick={toggleTheme} aria-pressed={dark}
+              aria-label={t(dark ? 'nav.themeLight' : 'nav.themeDark')} title={t(dark ? 'nav.themeLight' : 'nav.themeDark')}>
+              {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+            </button>
             <div className="nav-lang" role="group" aria-label={t('nav.lang')}>
               {['en', 'vi'].map(code => (
                 <button
