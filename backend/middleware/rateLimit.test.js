@@ -27,3 +27,13 @@ test('mở lại sau khi hết khoảng thời gian', async () => {
     await new Promise(r => setTimeout(r, 30));
     assert.strictEqual(call(mw, 'a'), 200);
 });
+
+test('giới hạn theo tài khoản khi truyền key byUser', () => {
+    const { rateLimit, byUser } = require('./rateLimit');
+    const limit = rateLimit({ windowMs: 60_000, max: 1, key: byUser });
+    const codes = [];
+    const res = { set() {}, status(c) { codes.push(c); return { json() {} }; } };
+    const call = (userId) => limit({ ip: 'same', user: { userId } }, res, () => codes.push(200));
+    call(1); call(1); call(2);
+    assert.deepEqual(codes, [200, 429, 200]);
+});

@@ -1,12 +1,14 @@
 const express = require('express');
 const { verifyToken } = require('../middleware/auth');
-const { rateLimit } = require('../middleware/rateLimit');
+const { rateLimit, byUser } = require('../middleware/rateLimit');
 const { prepareChat } = require('../services/coach');
 
 const router = express.Router();
 
-router.post('/', rateLimit({ windowMs: 60_000, max: 20 }),
-    (req, res, next) => req.headers.authorization === undefined ? next() : verifyToken(req, res, next),
+// Gọi API trả phí → bắt buộc đăng nhập, giới hạn theo tài khoản: 20/phút và 100/ngày.
+router.post('/', rateLimit({ windowMs: 60_000, max: 20 }), verifyToken,
+    rateLimit({ windowMs: 60_000, max: 20, key: byUser }),
+    rateLimit({ windowMs: 86_400_000, max: 100, key: byUser, message: 'chat_quota_exceeded' }),
     async (req, res) => {
         const key = process.env.ANTHROPIC_API_KEY;
         if (!key?.trim()) return res.status(503).json({ message: 'chat_unavailable' });
