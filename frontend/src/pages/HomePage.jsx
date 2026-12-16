@@ -10,7 +10,7 @@ import FlipTile from '../components/FlipTile';
 import RevealLink from '../components/RevealLink';
 import './HomePage.css';
 
-// Thiết kế theo DESIGN.md ở gốc repo ("The Fingerspelling Edition")
+// Trang chủ: các cảnh ảnh ghim theo cuộn (GSAP), phần cuối là bảng chữ cái
 const ROMAN = ['I', 'II', 'III', 'IV'];
 const IMG = (name) => `/images/edition/${name}.webp`;
 
@@ -192,7 +192,7 @@ export default function HomePage() {
                     <Link to="/practice" className="pill pill-gold">{t('home.start')} <ArrowRight size={18} /></Link>
                   ) : (
                     <>
-                      {/* khách thử ngay trong một phút, không cần tài khoản (PRODUCT.md) */}
+                      {/* khách thử ngay trong một phút, không cần tài khoản */}
                       <RevealLink to="/predictor" className="pill pill-gold">{t('home.tryNow')} <ArrowRight size={18} /></RevealLink>
                       <RevealLink to="/register" className="pill pill-line">{t('home.startFree')}</RevealLink>
                     </>
