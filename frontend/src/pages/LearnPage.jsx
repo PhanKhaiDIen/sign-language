@@ -1,9 +1,11 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CaseUpper, Lock, RotateCcw, SpellCheck, Star } from 'lucide-react';
+import { ArrowRight, CaseUpper, Flame, Lock, RotateCcw, SpellCheck, Star, Target } from 'lucide-react';
 import { useGamification } from '../context/GamificationContext';
 import { useI18n } from '../i18n/I18nContext';
 import { curriculum, lessons } from '../utils/curriculum';
+import { LETTERS } from '../utils/handFeatures';
+import HandShape from '../components/HandShape';
 import './LearnPage.css';
 
 const lessonIcons = { letters: CaseUpper, review: RotateCcw, words: SpellCheck };
@@ -15,6 +17,59 @@ function LessonStars({ count, label, showEmpty = false }) {
         <Star key={index} size={14} fill={index < count ? 'currentColor' : 'none'} aria-hidden="true" />
       ))}
     </span>
+  );
+}
+
+// Cột phải: bài tiếp theo, mục tiêu hôm nay, bảng chữ đã học (như Duolingo web)
+function LearnSide({ summary, completed, currentLesson }) {
+  const { t } = useI18n();
+  const unitIndex = curriculum.findIndex(u => u.lessons.some(l => l.id === currentLesson));
+  const unit = curriculum[unitIndex];
+  const next = unit?.lessons.find(l => l.id === currentLesson);
+  const learned = new Set(lessons.filter(l => l.letters && Object.hasOwn(completed, l.id)).flatMap(l => l.letters));
+  const stars = Object.values(completed).reduce((n, l) => n + (l.stars ?? 0), 0);
+  const { todayXp, target } = summary.dailyGoal;
+  return (
+    <aside className="learn-side">
+      <section className="learn-card learn-next">
+        <p className="eyebrow">{t('learn.upNext')}</p>
+        {next ? <>
+          <h2>{t(`learn.${next.kind}`)}</h2>
+          <p className="learn-card-sub">{t('learn.unit', { n: unitIndex + 1 })} · {unit.range}</p>
+          {next.letters && <div className="learn-next-hands" aria-hidden="true">
+            {next.letters.slice(0, 3).map(l => <HandShape key={l} letter={l} className="learn-next-hand" />)}
+          </div>}
+          <Link className="btn btn-sun learn-next-go" to={`/learn/${next.id}`}>
+            {t('learn.start')} <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </> : <p className="learn-card-sub">{t('learn.allDone')}</p>}
+      </section>
+      <section className="learn-card">
+        <div className="learn-card-head">
+          <p className="eyebrow">{t('learn.today')}</p>
+          <Link to="/goal" className="learn-card-link">{t('learn.changeGoal')}</Link>
+        </div>
+        <div className="learn-today">
+          <span className="learn-stat learn-stat-fire"><Flame size={18} aria-hidden="true" />{t('v2.streak', { n: summary.streak.current })}</span>
+          <span className="learn-stat"><Star size={18} aria-hidden="true" />{t('v2.level', { n: summary.level })} · {t('v2.xp', { n: summary.xp })}</span>
+        </div>
+        <div className="learn-goal">
+          <Target size={18} aria-hidden="true" />
+          <progress max={target} value={Math.min(todayXp, target)} aria-label={t('v2.daily', { xp: todayXp, target })} />
+          <strong>{todayXp}/{target}</strong>
+        </div>
+      </section>
+      <section className="learn-card learn-abc-card">
+        <div className="learn-card-head">
+          <p className="eyebrow">{t('learn.lettersLearned')}</p>
+          <span className="learn-card-sub">{learned.size}/{LETTERS.length}</span>
+        </div>
+        <ul className="learn-abc">
+          {LETTERS.map(l => <li key={l} className={learned.has(l) ? 'is-on' : ''}>{l}</li>)}
+        </ul>
+        <p className="learn-card-sub">{t('learn.lessonsDone', { done: Object.keys(completed).length, total: lessons.length, stars })}</p>
+      </section>
+    </aside>
   );
 }
 
@@ -80,7 +135,7 @@ export default function LearnPage() {
         <p role="alert">{t('learn.loadError')}</p>
         <button type="button" className="btn" onClick={refresh}>{t('learn.retry')}</button>
       </div>}
-      {summary && <div className="learn-path">
+      {summary && <div className="learn-layout"><div className="learn-path">
         {curriculum.map((unit, index) => {
           const unitLabel = t('learn.unit', { n: index + 1 });
           const done = unit.lessons.filter(lesson => Object.hasOwn(completed, lesson.id)).length;
@@ -156,6 +211,8 @@ export default function LearnPage() {
             </section>
           );
         })}
+      </div>
+      <LearnSide summary={summary} completed={completed} currentLesson={currentLesson} />
       </div>}
     </div>
   );
