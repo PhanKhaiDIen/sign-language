@@ -6,7 +6,8 @@ import { errText, useI18n } from '../i18n/I18nContext';
 import { useHandTracking } from '../hooks/useHandTracking';
 import { useIdleNudge } from '../hooks/useIdleNudge';
 import { useVoice } from '../context/VoiceContext';
-import { CameraTray, Readouts } from '../components/Workbench';
+import { CameraTray, FingerHint, Readouts } from '../components/Workbench';
+import { useFingerCoach } from '../hooks/useFingerCoach';
 import HandShape from '../components/HandShape';
 import { completeLesson, fetchPracticeStats, fetchTrainingSamples } from '../services/api';
 import { lessonQuestions, lessons, lessonUnlocked, smartReview } from '../utils/curriculum';
@@ -15,18 +16,24 @@ import { drawHands, extractFeatures, knnPredict, LETTERS } from '../utils/handFe
 const HOLD_FRAMES = 28;
 const START = { index: 0, letter: 0, correct: 0, feedback: '' };
 
-function LessonCamera({ dataset, onSign }) {
+function LessonCamera({ dataset, onSign, target }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const hold = useRef({ label: null, frames: 0, blocked: null });
   const [prediction, setPrediction] = useState({});
   const { t } = useI18n();
   const { message, observeHand } = useIdleNudge();
+  const targetRef = useRef(target);
+  useEffect(() => { targetRef.current = target; }, [target]);
+  const finger = useFingerCoach();
+  const { run: coachRun } = finger;
   const onResults = useCallback(results => {
     if (!canvasRef.current) return;
     observeHand(results);
     drawHands(canvasRef.current, results);
-    const { label, distance } = knnPredict(extractFeatures(results), dataset);
+    const features = extractFeatures(results);
+    const { label, distance } = knnPredict(features, dataset);
+    coachRun(canvasRef.current, results, features, { target: targetRef.current, label, dataset });
     const state = hold.current;
     if (label !== state.blocked) state.blocked = null;
     const eligible = LETTERS.includes(label) && label !== state.blocked;
@@ -37,7 +44,7 @@ function LessonCamera({ dataset, onSign }) {
       state.blocked = label;
       onSign(label);
     }
-  }, [dataset, observeHand, onSign]);
+  }, [coachRun, dataset, observeHand, onSign]);
   const status = useHandTracking({ videoRef, onResults });
   return (
     <CameraTray videoRef={videoRef} ref={canvasRef} status={status}>
@@ -46,6 +53,7 @@ function LessonCamera({ dataset, onSign }) {
         { label: t('learn.distance'), value: Number.isFinite(prediction.distance) ? prediction.distance.toFixed(3) : '—' },
         { label: t('learn.hold'), value: Math.round((prediction.frames ?? 0) * 100 / HOLD_FRAMES) + '%' },
       ]} />
+      <FingerHint fingers={finger.fingers} />
       {message && <p className="voice-idle" role="status">{message}</p>}
     </CameraTray>
   );
@@ -132,7 +140,7 @@ function Player({ lesson, dataset, prompts }) {
 
   return (
     <div className="wb">
-      <LessonCamera dataset={dataset} onSign={answer} />
+      <LessonCamera dataset={dataset} onSign={answer} target={word?.[frame.letter]} />
       <div className="paper lesson-panel">
         <p>{t('practice.of', { i: frame.index + 1, n: prompts.length })}</p>
         <h2>{word}</h2>

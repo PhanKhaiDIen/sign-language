@@ -38,6 +38,19 @@ export const CameraTray = forwardRef(function CameraTray({ videoRef, loading, st
   );
 });
 
+// Gợi ý chỉnh ngón lệch nhiều nhất, đặt ở đầu khay camera (các ngón lệch được tô đỏ trên hình)
+export function FingerHint({ fingers }) {
+  const { t } = useI18n();
+  if (!fingers?.length) return null;
+  const [top] = fingers;
+  return (
+    <p className="wb-finger" role="status">
+      <strong>{t(`cam.fix.${top.action}`, { f: t(`cam.fingers.${top.id}`) })}</strong>
+      {fingers.length > 1 && <span>{t('cam.fixMore', { n: fingers.length - 1 })}</span>}
+    </p>
+  );
+}
+
 // Số đọc nhỏ dạng thẻ, đặt ở chân khay camera
 export function Readouts({ items }) {
   return (

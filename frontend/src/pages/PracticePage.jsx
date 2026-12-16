@@ -7,10 +7,11 @@ import { fetchTrainingSamples, savePracticeResult } from '../services/api';
 import { useGamification } from '../context/GamificationContext';
 import { useAuth } from '../context/AuthContext';
 import { errText, useI18n } from '../i18n/I18nContext';
+import { useFingerCoach } from '../hooks/useFingerCoach';
 import { drawHands, extractFeatures, knnPredict, LETTERS } from '../utils/handFeatures';
 import { edgeClass, MOTION_LETTERS } from '../utils/letters';
 import { gsap, reducedMotion, useDeal, useTilt } from '../motion/motion';
-import { CameraTray, FlipCard, Readouts } from '../components/Workbench';
+import { CameraTray, FlipCard, Readouts, FingerHint } from '../components/Workbench';
 import HandShape from '../components/HandShape';
 import './PracticePage.css';
 
@@ -229,15 +230,19 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
   }, [applyResult, nextTarget, resetLockState, token, t, tossToPile]);
 
   const { message, observeHand } = useIdleNudge();
+  const finger = useFingerCoach();
+  const { run: coachRun, clear: coachClear } = finger;
   const onResults = useCallback((results) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     observeHand(results);
     drawHands(canvas, results, { left: '#E9B23A', right: '#5FC2B1', lineWidth: 4, radius: 4 });
 
-    if (lockedRef.current) return;
+    if (lockedRef.current) { coachClear(); return; }
 
-    const { label, distance: dist } = knnPredict(extractFeatures(results), dataset);
+    const features = extractFeatures(results);
+    const { label, distance: dist } = knnPredict(features, dataset);
+    coachRun(canvas, results, features, { target: targetRef.current, label, dataset });
     distanceRef.current = dist;
     setPrediction(label);
 
@@ -259,7 +264,7 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
     }
     setProgress(Math.min(stableCountRef.current / CONFIRM_FRAMES, 1));
     if (stableCountRef.current >= CONFIRM_FRAMES) commitAttempt(label);
-  }, [commitAttempt, dataset, observeHand]);
+  }, [coachClear, coachRun, commitAttempt, dataset, observeHand]);
 
   const camStatus = useHandTracking({ videoRef, onResults });
 
@@ -285,6 +290,7 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
           <Readouts items={[
             { label: t('cam.sees'), value: prediction ?? t('cam.none') },
           ]} />
+          <FingerHint fingers={finger.fingers} />
           {message && <p className="voice-idle" role="status">{message}</p>}
         </CameraTray>
 
