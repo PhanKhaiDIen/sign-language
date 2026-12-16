@@ -26,25 +26,16 @@ export function useDeal(scopeRef, deps = []) {
     const items = gsap.utils.toArray('[data-deal]', scopeRef.current);
     if (!items.length) return;
 
-    gsap.set(items, {
-      opacity: 0,
-      z: -120,
-      y: 32,
-      rotationX: -16,
-      transformPerspective: 1100,
-      transformOrigin: '50% 100%',
-    });
+    gsap.set(items, { opacity: 0, y: 14, transformPerspective: 1100 });
     ScrollTrigger.batch(items, {
       start: 'top 94%',
       once: true,
       onEnter: (batch) => gsap.to(batch, {
         opacity: 1,
-        z: 0,
         y: 0,
-        rotationX: 0,
-        duration: 0.55,
-        ease: 'expo.out',
-        stagger: 0.05,
+        duration: 0.45,
+        ease: 'power3.out',
+        stagger: 0.04,
         // giữ transform (đã về 0) để hiệu ứng nghiêng sau đó vẫn có phối cảnh
         clearProps: 'opacity',
       }),
@@ -53,7 +44,7 @@ export function useDeal(scopeRef, deps = []) {
 }
 
 // Gắn hiệu ứng nghiêng 3D + vệt sáng theo con trỏ cho một phần tử. Trả về hàm gỡ.
-function attachTilt(el, { max = 9, lift = 0, glare = true } = {}) {
+function attachTilt(el, { max = 4, lift = 0, glare = true } = {}) {
   gsap.set(el, { transformPerspective: 1000 });
   if (glare) el.classList.add('tilt-glare');
   const rx = gsap.quickTo(el, 'rotationX', { duration: 0.5, ease: 'power3.out' });

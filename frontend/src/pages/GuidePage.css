@@ -7,7 +7,7 @@
   align-items: center;
 }
 .guide-hero .eyebrow { margin-bottom: 14px; }
-.guide-hero h1 { font-size: clamp(44px, 5.4vw, 80px); max-width: 14ch; }
+.guide-hero h1 { font-size: clamp(32px, 4vw, 48px); max-width: 16ch; }
 .guide-lead { margin-top: 18px; font-size: 18px; color: var(--on-ground-2); max-width: 46ch; }
 .guide-note { margin-top: 12px; color: var(--on-ground-2); max-width: 52ch; }
 .guide-chart-wrap { perspective: 1200px; }
@@ -15,7 +15,7 @@
 .guide-chart img { width: 100%; border-radius: 12px; }
 
 .guide-setup { padding: clamp(24px, 4vw, 44px); }
-.guide-setup h2, .guide-two h2, .guide-letters h2 { font-size: clamp(26px, 3vw, 40px); }
+.guide-setup h2, .guide-two h2, .guide-letters h2 { font-size: clamp(22px, 2.4vw, 28px); }
 .guide-tips {
   list-style: none;
   margin-top: 28px;

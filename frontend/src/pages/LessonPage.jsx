@@ -181,7 +181,6 @@ export default function LessonPage() {
     <div className="page">
       <header className="learn-header">
         <div>
-          <p className="eyebrow">{t('home.edition')}</p>
           <h1>{t(lesson ? 'learn.' + lesson.kind : 'learn.notFound')}</h1>
         </div>
         <Link className="btn" to="/learn">{t('v2.learn')}</Link>

@@ -66,7 +66,6 @@ export default function ProgressPage() {
     <div className="page pg" ref={scope}>
       <div className="wb-head" data-deal>
         <div>
-          <p className="eyebrow">{t('home.edition')}</p>
           <h1>{t('progress.title')}</h1>
           <p className="pg-lead">{t('progress.lead')}</p>
         </div>

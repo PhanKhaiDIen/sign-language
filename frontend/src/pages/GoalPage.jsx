@@ -37,7 +37,6 @@ export default function GoalPage() {
 
   return (
     <div className="page v2-goal">
-      <p className="eyebrow">{t('home.edition')}</p>
       <h1>{t('v2.goalTitle')}</h1>
       <form className="paper v2-goal-form" onSubmit={save}>
         <fieldset disabled={saving}>

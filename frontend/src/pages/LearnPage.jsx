@@ -68,7 +68,6 @@ export default function LearnPage() {
     <div className="page learn-page">
       <header className="learn-header">
         <div>
-          <p className="eyebrow">{t('home.edition')}</p>
           <h1>{t('learn.title')}</h1>
           <p className="learn-description">{t('learn.description')}</p>
         </div>

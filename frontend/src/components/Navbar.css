@@ -1,32 +1,32 @@
+/* Thanh menu sáng hiện đại: nền mờ theo trang, viền mảnh phía dưới, tab chữ, chip tiến độ gọn.
+   Trên cảnh ảnh tràn viền (nav-float: trang chủ, đăng nhập) thì trong suốt, chữ sáng. */
 .nav {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(242, 235, 221, .97);
-  transition: box-shadow .25s var(--ease-out);
+  background: color-mix(in srgb, var(--ground) 82%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
 }
-.nav.is-scrolled { box-shadow: 0 1px 0 var(--line), 0 12px 24px -20px rgba(58, 44, 24, .6); }
 
 .nav-inner {
   max-width: var(--max);
   margin: 0 auto;
-  padding: 14px var(--page-x);
+  padding: 10px var(--page-x);
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 16px;
+  min-height: 64px;
 }
 
-.nav-logo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-decoration: none;
-}
-/* Logo monogram FS: ảnh làm mặt nạ, màu lấy từ --mark nên một file dùng được trên nền sáng lẫn tối */
+.nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+/* Logo monogram FS: ảnh làm mặt nạ, màu lấy từ --mark */
 .nav-mark {
-  --mark: #A8823A;
-  width: 40px;
-  height: 40px;
+  --mark: var(--accent);
+  width: 32px;
+  height: 32px;
   flex: none;
   background: var(--mark);
   -webkit-mask: url(/images/logo-mark.png) center / contain no-repeat;
@@ -34,115 +34,134 @@
   transition: transform .6s var(--ease-out);
 }
 .nav-logo:hover .nav-mark { transform: rotate(-8deg) scale(1.06); }
-.nav-logo-word {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 26px;
-  letter-spacing: .01em;
-  line-height: 1;
-}
+.nav-logo-word { font-weight: 700; font-size: 19px; letter-spacing: -0.02em; line-height: 1; }
 .nav-mock {
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--g-gl);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 900;
+  color: #18181B;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: .06em;
 }
 
 .nav-panel { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
-.nav-hud {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: .15rem .65rem;
-  align-items: center;
-  padding: .35rem .65rem;
-  min-height: 44px;
-  border: 1px solid var(--ed-hair);
-  border-radius: 14px;
-  color: var(--ed-gold-hi);
-  font-size: .75rem;
-}
-.nav-hud span:first-child { display: inline-flex; align-items: center; gap: .25rem; }
-.nav-hud progress { width: 100%; min-width: 0; accent-color: var(--ed-gold); }
-.nav-tab, .nav-logo, .nav-lang button, .nav-icon { min-height: 44px; }
-.nav-links { flex-wrap: wrap; }
-.nav-links { display: flex; gap: 4px; flex: 1; }
+.nav-links { display: flex; gap: 2px; flex: 1; }
+.nav-tab, .nav-logo, .nav-lang button, .nav-icon { min-height: 40px; }
 
 .nav-tab {
-  position: relative;
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
-  padding: 9px 16px;
-  border-radius: var(--r-ctl);
-  font-weight: 600;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 500;
   font-size: 15px;
-  color: var(--on-ground-2);
+  color: var(--ink-2);
   text-decoration: none;
-  transition: color .2s, background-color .2s, transform .25s var(--ease-out), box-shadow .25s var(--ease-out);
+  transition: color .15s, background-color .15s;
 }
-.nav-tab:hover { color: var(--on-ground); background: rgba(30, 42, 71, .07); }
-.nav-tab.is-active {
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: 800;
-  transform: translateY(-1px);
-  box-shadow: var(--sh-1);
-}
+.nav-tab:hover { color: var(--ink); background: var(--paper-2); }
+.nav-tab.is-active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 
-.nav-tools { display: flex; align-items: center; gap: 16px; }
+/* Chip tiến độ: chuỗi ngày, cấp, XP hôm nay */
+.nav-hud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line);
+  white-space: nowrap;
+  transition: box-shadow .15s;
+}
+.nav-hud:hover .hud-chip { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.hud-streak svg { color: #F26B1D; }
+.hud-goal progress {
+  width: 56px;
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--paper-2);
+  appearance: none;
+}
+.hud-goal progress::-webkit-progress-bar { background: var(--paper-2); }
+.hud-goal progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
+.hud-goal progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+
+.nav-tools { display: flex; align-items: center; gap: 8px; }
 
 .nav-lang {
   display: flex;
   padding: 3px;
-  border-radius: 10px;
-  background: var(--ground-deep);
+  border-radius: 9px;
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .nav-lang button {
   border: 0;
   background: transparent;
-  color: var(--on-ground-2);
-  font-weight: 800;
-  font-size: 13px;
-  padding: 5px 10px;
-  border-radius: 7px;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 0 9px;
+  min-height: 30px;
+  border-radius: 6px;
   cursor: pointer;
 }
-.nav-lang button.is-on { background: var(--paper); color: var(--ink); box-shadow: var(--sh-1); }
+.nav-lang button.is-on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 
-.nav-user { display: flex; align-items: center; gap: 10px; }
+.nav-user { display: flex; align-items: center; gap: 8px; }
 .nav-avatar {
-  width: 36px; height: 36px;
+  width: 32px; height: 32px;
   border-radius: 50%;
   display: grid; place-items: center;
-  background: var(--g-gl);
-  color: var(--ink);
-  font-weight: 900;
+  background: var(--accent);
+  color: var(--on-solid);
+  font-size: 14px;
+  font-weight: 700;
 }
 .nav-name { font-weight: 600; font-size: 14px; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-icon {
-  width: 38px; height: 38px;
+  width: 36px; height: 36px;
   display: grid; place-items: center;
-  border: 0; border-radius: 10px;
+  border: 0; border-radius: 8px;
   background: transparent;
-  color: var(--on-ground-2);
+  color: var(--ink-2);
   cursor: pointer;
 }
-.nav-icon:hover { background: rgba(30, 42, 71, .08); color: var(--ink); }
+.nav-icon:hover { background: var(--paper-2); color: var(--ink); }
 .nav-auth { display: flex; gap: 8px; }
+.nav-auth .btn { border-radius: 999px; }
+.nav-auth .btn:not(.btn-ghost) { --btn-bg: var(--accent); --btn-ink: var(--on-solid); }
 
 .nav-toggle {
   display: none;
   margin-left: auto;
-  width: 44px; height: 44px;
-  border: 0; border-radius: 12px;
-  background: var(--ground-deep);
+  width: 40px; height: 40px;
+  border: 0; border-radius: 10px;
+  background: var(--paper-2);
   color: var(--ink);
   place-items: center;
   cursor: pointer;
 }
 
-@media (max-width: 1240px) {
+/* Màn hẹp: chỉ còn hình tròn chữ cái đầu, bỏ tên cho vừa một dòng */
+@media (max-width: 1320px) { .nav-name { display: none; } }
+
+@media (max-width: 1100px) {
   .nav-toggle { display: grid; }
   .nav-panel {
     position: absolute;
@@ -150,49 +169,49 @@
     left: 0; right: 0;
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
-    padding: 8px var(--page-x) 20px;
+    gap: 14px;
+    padding: 10px var(--page-x) 18px;
     background: var(--ground);
-    box-shadow: 0 16px 24px -16px rgba(58, 44, 24, .5);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 16px 24px -16px rgba(0, 0, 0, .25);
     display: none;
-    max-height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 64px);
     overflow-y: auto;
   }
   .nav-panel.is-open { display: flex; }
   .nav-links { flex-direction: column; }
-  .nav-tab { padding: 12px 16px; }
+  .nav-tab { min-height: 44px; }
   .nav-tools { justify-content: space-between; flex-wrap: wrap; }
+  .nav-hud { flex-wrap: wrap; }
   .nav-inner { gap: 8px; }
-  .nav-logo { gap: 6px; }
   .nav-auth, .nav-user { flex-wrap: wrap; }
 }
 
-/* Edition (DESIGN.md): trong suốt trên nền tối; cuộn xuống thì thành kính tối.
-   Trên trang có ảnh tràn viền (nav-float) thì nổi hẳn lên ảnh. */
-.nav-float { position: fixed; left: 0; right: 0; }
-/* Trang nền sáng: menu là dải tối đặc, không trong suốt */
-.nav-ed:not(.nav-float) { background: #0B0907; box-shadow: 0 1px 0 rgba(201, 164, 92, .55), 0 10px 24px -14px rgba(11, 9, 7, .7); }
-.nav-ed {
-  background: linear-gradient(rgba(11, 9, 7, .55), transparent);
-  color: #F4EBDD;
+/* Cảnh ảnh tràn viền: thanh menu trong suốt nổi trên ảnh, chữ sáng; cuộn xuống thì thành kính tối */
+.nav-float {
+  position: fixed;
+  left: 0; right: 0;
+  background: linear-gradient(rgba(10, 10, 12, .55), transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 0;
+  color: #F4F4F5;
 }
-.nav-ed.is-scrolled {
-  background: rgba(11, 9, 7, .72);
+.nav-float.is-scrolled {
+  background: rgba(10, 10, 12, .72);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  box-shadow: 0 1px 0 rgba(244, 235, 221, .12);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .12);
 }
-.nav-ed .nav-tab, .nav-ed .nav-icon { color: rgba(244, 235, 221, .72); }
-.nav-ed .nav-tab:hover, .nav-ed .nav-icon:hover { color: #F4EBDD; background: rgba(244, 235, 221, .1); }
-.nav-ed .nav-tab.is-active { background: #C9A45C; color: #1B1712; }
-.nav-ed .nav-lang { background: rgba(244, 235, 221, .1); }
-.nav-ed .nav-lang button { color: rgba(244, 235, 221, .72); }
-.nav-ed .nav-lang button.is-on { background: #F4EBDD; color: #1B1712; }
-.nav-ed .nav-auth .btn { border-radius: 999px; }
-.nav-ed .nav-auth .btn:not(.btn-ghost) { --btn-bg: #C9A45C; --btn-ink: #1B1712; }
-.nav-ed .nav-toggle { background: rgba(244, 235, 221, .1); color: #F4EBDD; }
-.nav-ed .nav-mock { background: #C9A45C; }
-.nav-ed .nav-mark { --mark: #C9A45C; }
-@media (max-width: 1240px) {
-  .nav-ed .nav-panel { background: rgba(11, 9, 7, .94); box-shadow: 0 16px 24px -16px rgba(0, 0, 0, .7); }
+.nav-float .nav-tab, .nav-float .nav-icon { color: rgba(255, 255, 255, .78); }
+.nav-float .nav-tab:hover, .nav-float .nav-icon:hover { color: #F4F4F5; background: rgba(255, 255, 255, .1); }
+.nav-float .nav-tab.is-active { color: #F4F4F5; background: rgba(255, 255, 255, .14); }
+.nav-float .hud-chip { background: rgba(10, 10, 12, .35); box-shadow: 0 0 0 1px rgba(255, 255, 255, .2); color: #F4F4F5; }
+.nav-float .nav-lang { background: rgba(255, 255, 255, .1); box-shadow: none; }
+.nav-float .nav-lang button { color: rgba(255, 255, 255, .72); }
+.nav-float .nav-lang button.is-on { background: #F4F4F5; color: #18181B; }
+.nav-float .nav-toggle { background: rgba(255, 255, 255, .12); color: #F4F4F5; }
+.nav-float .nav-mark { --mark: #F4F4F5; }
+@media (max-width: 1100px) {
+  .nav-float .nav-panel { background: rgba(10, 10, 12, .94); border-bottom: 0; box-shadow: 0 16px 24px -16px rgba(0, 0, 0, .7); }
 }

@@ -52,7 +52,6 @@ export default function PracticePage() {
     return <PracticeSession key={initialLetter} initialLetter={target} dataset={data} practiceLetters={practiceLetters} />;
   }
   return <div className="page">
-    <p className="eyebrow">{t('home.edition')}</p>
     <h1>{t('practice.title')}</h1>
     {loadError ? <>
       <p role="alert">{errText(t, loadError)}</p>
@@ -273,7 +272,6 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
     <div className="page pr-page" ref={scope}>
       <div className="wb-head" data-deal>
         <div>
-          <p className="eyebrow">{t('home.edition')}</p>
           <h1>{t('practice.title')}</h1>
         </div>
         <div className="pr-chips">

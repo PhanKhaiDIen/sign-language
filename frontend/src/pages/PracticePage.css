@@ -127,8 +127,8 @@
   z-index: -1;
   box-shadow: var(--sh-1);
 }
-.pr-pile::before { transform: translate(4px, 5px) rotate(2.5deg); background: #EFE5D5; }
-.pr-pile::after { transform: translate(-3px, 9px) rotate(-2deg); background: #E4D7C3; z-index: -2; }
+.pr-pile::before { transform: translate(4px, 5px) rotate(2.5deg); background: var(--paper-2); }
+.pr-pile::after { transform: translate(-3px, 9px) rotate(-2deg); background: var(--ground-deep); z-index: -2; }
 .pr-pile-mark {
   flex: none;
   width: 44px; height: 44px;
