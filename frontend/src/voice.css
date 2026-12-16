@@ -2,14 +2,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 1.5rem;
-  padding: 0.75rem 1rem;
+  padding: 0.9rem 1.1rem;
   margin: 0 0 1.25rem;
   min-inline-size: 0;
+  border: 0;
+  align-items: center;
 }
 
+/* float: legend thành dòng tiêu đề bình thường trong thẻ, không cắt ngang viền */
 .voice-settings legend {
-  padding-inline: 0.35rem;
-  font-weight: 700;
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
 
 .voice-settings label,
@@ -23,7 +29,7 @@
 .voice-reminder {
   justify-content: center;
   background: var(--ed-night-2);
-  color: #f4ebdd;
+  color: var(--ink);
   padding: 0.5rem 1rem;
 }
 
@@ -42,6 +48,6 @@
   margin: 0;
   padding: 0.5rem 0.75rem;
   background: var(--ed-night-2);
-  color: #f4ebdd;
+  color: var(--ink);
   border-radius: 0.5rem;
 }

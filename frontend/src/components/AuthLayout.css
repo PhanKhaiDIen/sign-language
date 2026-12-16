@@ -43,7 +43,7 @@
   translate: -50% -50%;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(circle, rgba(241, 217, 160, .32), rgba(201, 164, 92, .1) 35%, transparent 65%);
+  background: radial-gradient(circle, rgba(255, 255, 255, .32), rgba(45, 212, 191, .1) 35%, transparent 65%);
   mix-blend-mode: screen;
   animation: auth-breathe 7s ease-in-out infinite;
 }
@@ -64,8 +64,8 @@
   max-height: 820px;
   translate: -50% -50%;
   border-radius: 50%;
-  border: 1px solid rgba(241, 217, 160, .55);
-  box-shadow: 0 0 24px rgba(201, 164, 92, .25);
+  border: 1px solid rgba(255, 255, 255, .55);
+  box-shadow: 0 0 24px rgba(45, 212, 191, .25);
   opacity: 0;
   animation: auth-ring 9s cubic-bezier(.2, .6, .3, 1) infinite;
 }
@@ -92,7 +92,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(11, 9, 7, .85), transparent 50%);
+  background: linear-gradient(to top, rgba(10, 10, 12, .85), transparent 50%);
 }
 .auth-copy { position: relative; z-index: 1; align-self: end; padding-bottom: 4svh; }
 .auth-line {
@@ -112,7 +112,7 @@
   padding: clamp(24px, 3.4vw, 40px);
   border: 1px solid var(--ed-hair);
   border-radius: 20px;
-  background: rgba(23, 18, 13, .82);
+  background: rgba(20, 20, 23, .82);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .8);
@@ -136,31 +136,31 @@
   padding: 0 16px;
   border-radius: 12px;
   border: 1px solid var(--ed-hair);
-  background: rgba(244, 235, 221, .05);
+  background: rgba(255, 255, 255, .05);
   color: var(--ed-cream);
   caret-color: var(--ed-gold);
   font-size: 16px;
   transition: border-color .2s, box-shadow .2s, background-color .2s;
 }
-.field input::placeholder { color: rgba(244, 235, 221, .35); }
-.field input:hover { border-color: rgba(244, 235, 221, .4); }
-.field input:focus { outline: none; border-color: var(--ed-gold); background: rgba(244, 235, 221, .08); box-shadow: 0 0 0 4px rgba(201, 164, 92, .18); }
+.field input::placeholder { color: rgba(255, 255, 255, .35); }
+.field input:hover { border-color: rgba(255, 255, 255, .4); }
+.field input:focus { outline: none; border-color: var(--ed-gold); background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 4px rgba(45, 212, 191, .18); }
 /* tự điền của trình duyệt không được phủ nền trắng lên khung tối */
-.field input:-webkit-autofill { -webkit-text-fill-color: var(--ed-cream); box-shadow: 0 0 0 100px #221b14 inset; }
+.field input:-webkit-autofill { -webkit-text-fill-color: var(--ed-cream); box-shadow: 0 0 0 100px #18191C inset; }
 
 .auth-submit { width: 100%; justify-content: center; min-height: 52px; margin-top: 8px; font-size: 16px; border: 0; cursor: pointer; }
 .auth-submit:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 .auth-alt { margin-top: 22px; text-align: center; color: var(--ed-mute); }
 .auth-alt a { margin-left: 6px; color: var(--ed-gold-hi); font-weight: 700; text-underline-offset: 4px; }
 
-.auth-ed .error-note { background: rgba(226, 96, 63, .12); border: 1px solid #E2603F; color: #F7C4B5; }
+.auth-ed .error-note { background: rgba(226, 96, 63, .12); border: 1px solid #E2603F; color: #FCA5A5; }
 .auth-ok {
   margin-top: 18px;
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid #3F9C8C;
   background: rgba(63, 156, 140, .14);
-  color: #BFEDE3;
+  color: #99F6E4;
   font-weight: 600;
   font-size: 14px;
   display: flex;

@@ -84,12 +84,15 @@ export default function Navbar() {
           </nav>
 
           {user && (summary ? (
-            <Link to="/goal" className="nav-hud" onClick={() => setOpen(false)} title={t('v2.goalTitle')}>
-              <span><Flame size={15} aria-hidden="true" />{t('v2.streak', { n: summary.streak.current })}</span>
-              <span>{t('v2.level', { n: summary.level })} · {t('v2.xp', { n: summary.xp })}</span>
-              <span>{t('v2.daily', { xp: summary.dailyGoal.todayXp, target: summary.dailyGoal.target })}</span>
-              <progress max={summary.dailyGoal.target} value={Math.min(summary.dailyGoal.todayXp, summary.dailyGoal.target)}
-                aria-label={t('v2.goalTitle')} />
+            <Link to="/goal" className="nav-hud" onClick={() => setOpen(false)} title={t('v2.goalTitle')}
+              aria-label={[t('v2.streak', { n: summary.streak.current }), t('v2.level', { n: summary.level }),
+                t('v2.xp', { n: summary.xp }), t('v2.daily', { xp: summary.dailyGoal.todayXp, target: summary.dailyGoal.target })].join(' · ')}>
+              <span className="hud-chip hud-streak" aria-hidden="true"><Flame size={15} />{summary.streak.current}</span>
+              <span className="hud-chip" aria-hidden="true">{t('v2.level', { n: summary.level })} · {t('v2.xp', { n: summary.xp })}</span>
+              <span className="hud-chip hud-goal" aria-hidden="true">
+                {summary.dailyGoal.todayXp}/{summary.dailyGoal.target}
+                <progress max={summary.dailyGoal.target} value={Math.min(summary.dailyGoal.todayXp, summary.dailyGoal.target)} />
+              </span>
             </Link>
           ) : error ? <button className="btn" onClick={refresh}>{t('learn.retry')}</button>
             : loading && <span role="status">{t('common.loading')}</span>)}
