@@ -227,6 +227,42 @@
   min-height: var(--cover);
   margin-top: calc(-1 * var(--cover));
   background: linear-gradient(to bottom, transparent 0, var(--ed-night) 28svh);
+  color: var(--ed-cream);
+}
+/* Phần cuối trang chủ theo chế độ Sáng/Tối (cảnh ảnh phía trên luôn tối, mờ dần vào đây) */
+.end {
+  --ed-night: #F7F7F4;
+  --ed-night-2: #FFFFFF;
+  --ed-cream: #18181B;
+  --ed-mute: #5B5B66;
+  --ed-hair: #E4E4DF;
+  --ed-gold: #0D7F70;
+  --ed-gold-hi: #0A6A5D;
+  --ed-ink: #FFFFFF;
+  --paper: #FFFFFF;
+  --ink: #18181B;
+  --line: #E4E4DF;
+  --accent: #0D7F70;
+  --solid: #0D7F70;
+  --on-solid: #FFFFFF;
+  color-scheme: light;
+}
+:root[data-theme="dark"] .end {
+  --ed-night: #0F1012;
+  --ed-night-2: #18191C;
+  --ed-cream: #F4F4F5;
+  --ed-mute: #A1A1AA;
+  --ed-hair: #2A2B30;
+  --ed-gold: #2DD4BF;
+  --ed-gold-hi: #5EEAD4;
+  --ed-ink: #0B0B0C;
+  --paper: #18191C;
+  --ink: #F4F4F5;
+  --line: #2A2B30;
+  --accent: #2DD4BF;
+  --solid: #2DD4BF;
+  --on-solid: #0B0B0C;
+  color-scheme: dark;
 }
 .end-inner {
   max-width: var(--max);
@@ -250,15 +286,15 @@
 /* thẻ chữ trên nền tối: kính mờ, chữ serif vàng, màu nhóm chữ là vạch mảnh ở đáy */
 .end .tile {
   border: 1px solid var(--ed-hair);
-  background: rgba(255, 255, 255, .04) linear-gradient(to top, var(--edge) 0 2px, transparent 2px);
-  color: var(--ed-gold-hi);
+  background: var(--ed-night-2) linear-gradient(to top, var(--edge) 0 3px, transparent 3px);
+  color: var(--ed-gold);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: clamp(22px, 2.6vw, 40px);
   box-shadow: none;
 }
 .end .ftile:hover .tile, .end .ftile:focus-visible .tile { border-color: var(--ed-gold); }
-.end .ftile-back { background: var(--ed-gold); color: var(--ed-ink); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .8); }
+.end .ftile-back { background: var(--ed-gold); color: var(--ed-ink); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .35); }
 .end-foot {
   margin-top: 40px;
   padding-top: 24px;
@@ -307,9 +343,5 @@
   .rail { display: none; }
 }
 
-/* footer trên trang chủ: cùng nền tối, chỉ ngăn bằng một đường kẻ mảnh */
-main:has(.ed, .auth-ed) + .foot {
-  margin-top: 0;
-  background: #0B0B0C;
-  border-top: 1px solid rgba(255, 255, 255, .12);
-}
+/* footer ngay dưới trang chủ: liền với phần cuối, không cách */
+main:has(.ed) + .foot { margin-top: 0; }
