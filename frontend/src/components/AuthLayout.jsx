@@ -3,7 +3,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { reducedMotion } from '../motion/motion';
 import './AuthLayout.css';
 
-// Đăng nhập / đăng ký theo DESIGN.md: ảnh điện ảnh tràn nền, câu lớn serif góc dưới trái,
+// Đăng nhập / đăng ký: ảnh điện ảnh tràn nền, câu lớn serif góc dưới trái,
 // khung kính tối bên phải. Vào trang bằng chuyển cảnh gợn sóng (RevealLink).
 // photo: ảnh nền chủ đề "bước vào thế giới không âm thanh" (đăng nhập: tháo tai nghe; đăng ký: bước qua cửa)
 // Ảnh "sống" như cinemagraph bằng code: ảnh trôi chậm, nguồn sáng thở, bụi vàng lơ lửng,

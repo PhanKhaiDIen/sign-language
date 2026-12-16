@@ -325,7 +325,7 @@ body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-
 }
 
 
-/* ---------- "Edition" (DESIGN.md): token và thành phần dùng chung cho trang chủ + đăng nhập ---------- */
+/* ---------- Cảnh ảnh tối: token và thành phần dùng chung cho trang chủ + đăng nhập ---------- */
 :root {
   /* Tên cũ của bộ "Edition", nay trỏ về hệ màu chung (đổi theo Sáng/Tối) */
   --ed-night: var(--ground);
