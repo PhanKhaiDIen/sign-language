@@ -1,5 +1,5 @@
-const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
+const { verifyJwt } = require('../config/auth');
 
 // Xác thực JWT: header "Authorization: Bearer <token>"
 const verifyToken = (req, res, next) => {
@@ -11,10 +11,24 @@ const verifyToken = (req, res, next) => {
     }
 
     try {
-        req.user = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = verifyJwt(token);
         next();
     } catch {
         return res.status(401).json({ message: 'Token không hợp lệ hoặc đã hết hạn' });
+    }
+};
+
+// Kiểm tra tài khoản còn tồn tại trong DB (dùng cho endpoint tốn tài nguyên như AI Coach)
+const requireActiveUser = async (req, res, next) => {
+    try {
+        const [rows] = await pool.query('SELECT id FROM users WHERE id = ?', [req.user?.userId]);
+        if (rows.length === 0) {
+            return res.status(401).json({ message: 'Tài khoản không tồn tại' });
+        }
+        next();
+    } catch (err) {
+        console.error('[auth]', pool.describeDbError(err));
+        return res.status(500).json({ message: 'Lỗi server' });
     }
 };
 
@@ -28,9 +42,9 @@ const requireAdmin = async (req, res, next) => {
         }
         next();
     } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: 'Lỗi server' });
+        console.error('[auth]', pool.describeDbError(err));
+        return res.status(500).json({ message: 'Lỗi server' });
     }
 };
 
-module.exports = { verifyToken, requireAdmin };
+module.exports = { verifyToken, requireActiveUser, requireAdmin };

@@ -2,9 +2,11 @@
 // Bật bằng: npm run dev:mock   (đọc biến từ frontend/.env.mock)
 // Dữ liệu lưu trong localStorage với tiền tố "mock:"; xoá bằng mockReset() trong console hoặc xoá localStorage.
 
+import { lessons } from '../utils/curriculum.js';
 import {
   awardAchievements, DAILY_GOALS, emptyProgress, lessonStars, summarizeProgress, weeklyLeaderboard,
 } from '../utils/gamification.js';
+import { decodeJwtPayload, encodeBase64UrlJson, isJwtExpired } from '../utils/jwt.js';
 import { mockCoachReply, validChat } from './mockCoach.js';
 
 const KEY_PROGRESS = 'mock:progress';
@@ -19,10 +21,18 @@ const ADMIN_PASSWORD = import.meta.env?.VITE_MOCK_ADMIN_PASSWORD;
 
 const delay = (ms = 250) => new Promise(r => setTimeout(r, ms)); // giả độ trễ mạng để thấy trạng thái loading
 
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function read(key, fallback) {
   try {
     const v = localStorage.getItem(key);
-    return v ? JSON.parse(v) : fallback;
+    if (v == null) return fallback;
+    const parsed = JSON.parse(v);
+    if (Array.isArray(fallback)) return Array.isArray(parsed) ? parsed : fallback;
+    if (isPlainObject(fallback)) return isPlainObject(parsed) ? parsed : fallback;
+    return parsed;
   } catch {
     return fallback;
   }
@@ -43,53 +53,59 @@ function fail(message, status = 400) {
   return err;
 }
 
+function normalizeEmail(email) {
+  return typeof email === 'string' ? email.trim().toLowerCase() : '';
+}
+
 // ---------- Users ----------
 function getUsers() {
-  const users = read(KEY_USERS, []);
-  if (ADMIN_EMAIL && !users.some(u => u.email === ADMIN_EMAIL)) {
-    users.unshift({ id: Math.max(0, ...users.map(u => u.id)) + 1, username: 'admin', email: ADMIN_EMAIL, password: ADMIN_PASSWORD, role: 'admin' });
+  const users = read(KEY_USERS, []).filter(isPlainObject);
+  const adminEmail = normalizeEmail(ADMIN_EMAIL);
+  if (adminEmail && !users.some(u => normalizeEmail(u.email) === adminEmail)) {
+    users.unshift({
+      id: Math.max(0, ...users.map(u => Number(u.id) || 0)) + 1,
+      username: 'admin',
+      email: adminEmail,
+      password: ADMIN_PASSWORD,
+      role: 'admin',
+    });
     write(KEY_USERS, users);
   }
   return users;
 }
 
-function base64url(obj) {
-  return btoa(unescape(encodeURIComponent(JSON.stringify(obj))))
-    .replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-}
-
-// Token giả có định dạng JWT (để AuthContext đọc được exp). Không có chữ ký thật.
+// Token giả có định dạng JWT (UTF-8 safe, để AuthContext đọc được exp). Không có chữ ký thật.
 function makeToken(user) {
   const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
-  return `${base64url({ alg: 'none', typ: 'JWT' })}.${base64url({ userId: user.id, username: user.username, role: user.role, exp })}.mock`;
+  return `${encodeBase64UrlJson({ alg: 'none', typ: 'JWT' })}.${encodeBase64UrlJson({ userId: user.id, username: user.username, role: user.role, exp })}.mock`;
 }
 
 function userFromToken(token) {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    const user = getUsers().find(u => u.id === payload.userId);
-    if (!user || payload.exp * 1000 <= Date.now()) throw new Error();
-    return user;
-  } catch {
-    throw fail('Token không hợp lệ hoặc đã hết hạn', 401);
-  }
+  if (isJwtExpired(token)) throw fail('Token không hợp lệ hoặc đã hết hạn', 401);
+  const payload = decodeJwtPayload(token);
+  const user = payload ? getUsers().find(u => u.id === payload.userId) : null;
+  if (!user) throw fail('Token không hợp lệ hoặc đã hết hạn', 401);
+  return user;
 }
 
 export async function registerUser(username, email, password) {
   await delay();
-  if (!username || !email || !password) throw fail('Vui lòng nhập đầy đủ username, email, password');
-  if (String(password).length < 6) throw fail('Mật khẩu phải có ít nhất 6 ký tự');
+  const cleanUsername = typeof username === 'string' ? username.trim() : '';
+  const cleanEmail = normalizeEmail(email);
+  if (!cleanUsername || !cleanEmail || !password || !String(password).trim()) throw fail('Vui lòng nhập đầy đủ username, email, password');
+  if (String(password).length < 8) throw fail('Mật khẩu phải có ít nhất 8 ký tự');
   const users = getUsers();
-  if (users.some(u => u.email === email)) throw fail('Email đã được sử dụng', 409);
-  const id = Math.max(0, ...users.map(u => u.id)) + 1;
-  users.push({ id, username, email, password, role: 'user' });
+  if (users.some(u => normalizeEmail(u.email) === cleanEmail)) throw fail('Email đã được sử dụng', 409);
+  const id = Math.max(0, ...users.map(u => Number(u.id) || 0)) + 1;
+  users.push({ id, username: cleanUsername, email: cleanEmail, password, role: 'user' });
   write(KEY_USERS, users);
   return { message: 'Đăng ký thành công', userId: id };
 }
 
 export async function loginUser(email, password) {
   await delay();
-  const user = getUsers().find(u => u.email === email && u.password === password);
+  const cleanEmail = normalizeEmail(email);
+  const user = getUsers().find(u => normalizeEmail(u.email) === cleanEmail && u.password === password);
   if (!user) throw fail('Email hoặc password không đúng', 401);
   return {
     message: 'Đăng nhập thành công',
@@ -104,7 +120,7 @@ let samplesCache = null;
 async function getSamples() {
   if (samplesCache) return samplesCache;
   const saved = read(KEY_SAMPLES, null);
-  if (saved) {
+  if (Array.isArray(saved)) {
     samplesCache = saved;
   } else {
     const res = await fetch(SEED_DATASET_URL);
@@ -146,9 +162,20 @@ export async function clearTrainingSamples(token) {
 
 // Practice and its XP share a single persisted record per account.
 function accountFor(accounts, id) {
-  return accounts[id] ?? {
-    ...emptyProgress(),
-    results: read(KEY_RESULTS, []).filter(row => row.userId === id),
+  const raw = isPlainObject(accounts[id]) ? accounts[id] : null;
+  const base = emptyProgress();
+  if (!raw) {
+    return {
+      ...base,
+      results: read(KEY_RESULTS, []).filter(row => isPlainObject(row) && row.userId === id),
+    };
+  }
+  return {
+    events: Array.isArray(raw.events) ? raw.events : base.events,
+    dailyGoal: DAILY_GOALS.includes(raw.dailyGoal) ? raw.dailyGoal : base.dailyGoal,
+    lessons: isPlainObject(raw.lessons) ? raw.lessons : base.lessons,
+    achievements: Array.isArray(raw.achievements) ? raw.achievements : base.achievements,
+    results: Array.isArray(raw.results) ? raw.results : [],
   };
 }
 
@@ -244,13 +271,24 @@ function limit(hits, key, now, windowMs, max, message) {
   if (hit.count > max) throw fail(message ?? 'Thử quá nhiều lần, vui lòng đợi rồi thử lại', 429);
 }
 
+function lessonLetterList(lessonId, body) {
+  if (Array.isArray(body?.letters)) {
+    return [...new Set(body.letters.filter(l => typeof l === 'string' && /^[A-Z]$/.test(l)))];
+  }
+  const lesson = lessons.find(item => item.id === lessonId);
+  if (!lesson) return [];
+  if (Array.isArray(lesson.letters)) return [...lesson.letters];
+  if (Array.isArray(lesson.words)) return [...new Set(lesson.words.join(''))].filter(l => /^[A-Z]$/.test(l));
+  return [];
+}
+
 export async function completeLesson(lessonId, body, token) {
   await delay();
   const { id } = userFromToken(token);
   limit(minuteHits, 'lesson:' + id, Date.now(), 60_000, 6);
   const { correct, total } = body ?? {};
   if (typeof lessonId !== 'string' || !/^[a-z0-9-]{1,40}$/.test(lessonId) ||
-      !Number.isInteger(correct) || !Number.isInteger(total) || correct < 0 || correct > total || total > 50) {
+      !Number.isInteger(correct) || !Number.isInteger(total) || total < 1 || correct < 0 || correct > total || total > 50) {
     throw fail('Kết quả bài học không hợp lệ');
   }
   return mutateAccount(id, (progress, createdAt) => {
@@ -258,7 +296,37 @@ export async function completeLesson(lessonId, body, token) {
     progress.lessons[lessonId] = { stars: Math.max(stars, progress.lessons[lessonId]?.stars ?? 0), completedAt: createdAt };
     const xpGained = 20 + stars * 10;
     progress.events.push({ amount: xpGained, createdAt });
-    const newAchievements = awardAchievements(progress, [], createdAt, { stars });
+
+    // Đồng bộ các chữ cái đã học trong bài vào lịch sử luyện tập để /learn và /progress luôn khớp nhau
+    if (Array.isArray(body?.attempts)) {
+      for (const item of body.attempts) {
+        if (!isPlainObject(item) || typeof item.targetLabel !== 'string' || !/^[A-Z]$/.test(item.targetLabel)) continue;
+        const ok = Boolean(item.isCorrect);
+        const predicted = typeof item.predictedLabel === 'string' && item.predictedLabel ? item.predictedLabel : (ok ? item.targetLabel : '?');
+        progress.results.push({ targetLabel: item.targetLabel, predictedLabel: predicted, isCorrect: ok, distance: null, createdAt });
+      }
+    } else {
+      const letters = lessonLetterList(lessonId, body);
+      if (letters.length) {
+        const rightCount = Math.round((correct / total) * letters.length);
+        letters.forEach((letter, idx) => {
+          const ok = correct > 0 && (correct === total || idx < rightCount);
+          progress.results.push({
+            targetLabel: letter,
+            predictedLabel: ok ? letter : '?',
+            isCorrect: ok,
+            distance: null,
+            createdAt,
+          });
+        });
+      }
+    }
+
+    const correctLabels = progress.results.filter(row => row.isCorrect).map(row => row.targetLabel);
+    const newAchievements = awardAchievements(progress, correctLabels, createdAt, {
+      correctSign: correct > 0,
+      stars,
+    });
     return { xpGained, stars, summary: summarizeProgress(progress, createdAt), newAchievements };
   });
 }
@@ -274,12 +342,16 @@ export async function sendChat(body, token) {
   limit(minuteHits, 'chat:browser', now, 60_000, 20);
   const { id } = userFromToken(token);
   limit(minuteHits, 'chat:' + id, now, 60_000, 20);
-  const quotas = new Map(Object.entries(read(KEY_CHAT_QUOTA, {})));
-  limit(quotas, String(id), now, 86_400_000, 100, 'chat_quota_exceeded');
-  if (!write(KEY_CHAT_QUOTA, Object.fromEntries(quotas)) || import.meta.env?.VITE_MOCK_CHAT_UNAVAILABLE === 'true') {
+  // Kiểm tra tính khả dụng và tính hợp lệ của yêu cầu TRƯỚC khi trừ hạn mức ngày
+  if (import.meta.env?.VITE_MOCK_CHAT_UNAVAILABLE === 'true') {
     throw fail('chat_unavailable', 503);
   }
   if (!validChat(body)) throw fail('chat_invalid_request');
+  const quotas = new Map(Object.entries(read(KEY_CHAT_QUOTA, {})));
+  limit(quotas, String(id), now, 86_400_000, 100, 'chat_quota_exceeded');
+  if (!write(KEY_CHAT_QUOTA, Object.fromEntries(quotas))) {
+    throw fail('chat_unavailable', 503);
+  }
   return { reply: mockCoachReply(body) };
 }
 

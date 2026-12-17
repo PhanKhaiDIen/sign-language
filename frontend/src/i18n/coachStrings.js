@@ -16,6 +16,11 @@ export const COACH_STRINGS = {
     quota: 'You’ve reached your 100-message daily limit. Try again after your quota resets.',
     rate: 'Too many messages at once. Wait a moment and try again.',
     failed: 'Your message could not be sent. Try again.',
+    prompts: [
+      'How do I sign R?',
+      'What letters should I review?',
+      'Tips for better camera accuracy?',
+    ],
   },
   vi: {
     title: 'Trợ lý học tập',
@@ -34,5 +39,10 @@ export const COACH_STRINGS = {
     quota: 'Bạn đã đạt giới hạn 100 tin nhắn mỗi ngày. Hãy thử lại khi hạn mức được đặt lại.',
     rate: 'Bạn gửi quá nhiều tin nhắn cùng lúc. Hãy chờ một lát rồi thử lại.',
     failed: 'Không gửi được tin nhắn. Hãy thử lại.',
+    prompts: [
+      'Cách làm chữ R?',
+      'Mình nên ôn chữ nào?',
+      'Mẹo để camera nhận diện chính xác hơn?',
+    ],
   },
 };

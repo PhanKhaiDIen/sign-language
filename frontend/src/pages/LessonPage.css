@@ -1,0 +1,402 @@
+/* Atelier FingSpell — Studio-Grade Lesson Player */
+.lp-page {
+  --lp-gap: 20px;
+}
+
+.lp-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+.lp-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.lp-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.lp-unit-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.lp-header h1 {
+  font-size: clamp(24px, 3vw, 34px);
+  margin: 0;
+}
+
+/* Lesson step progress bar */
+.lp-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.lp-progress-track {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.lp-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  transition: width .32s var(--ease-out);
+}
+.lp-progress-count {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* Prompt Side Card */
+.lesson-panel {
+  padding: 22px 24px;
+  min-width: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lp-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lp-speak-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* Multi-letter Word Tiles ([Done ✓] [CURRENT] [Upcoming]) */
+.lp-word-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lp-word-tile {
+  position: relative;
+  min-width: 46px;
+  height: 54px;
+  padding: 0 10px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  transition: transform .2s var(--ease-out), background-color .2s, border-color .2s, box-shadow .2s;
+}
+.lp-word-tile.is-done {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+  border: 1.5px solid color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.lp-word-tile.is-done svg {
+  color: var(--ok);
+  flex: none;
+}
+.lp-word-tile.is-current {
+  background: var(--solid);
+  color: var(--on-solid);
+  border: 2px solid var(--solid);
+  box-shadow: 0 8px 20px -8px var(--accent-glow), 0 0 0 3px var(--accent-soft);
+  transform: translateY(-2px);
+}
+.lp-word-tile.is-upcoming {
+  background: var(--paper-2);
+  color: var(--ink-2);
+  border: 1.5px dashed var(--line-strong);
+}
+
+/* Active target showcase: giant letter + ASL hand illustration */
+.lp-target-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+}
+.lp-target-letter {
+  font-family: var(--font-display);
+  font-size: clamp(68px, 7vw, 96px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  transition: color .2s;
+}
+.lp-target-stage.is-matching {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.lp-target-stage.is-matching .lp-target-letter {
+  color: var(--accent);
+}
+.lp-target-hand {
+  flex: none;
+  width: 112px;
+  box-shadow: var(--sh-1);
+}
+
+.lp-prompt-copy {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Hold Progress Bar on Prompt Card */
+.lp-hold-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lp-hold-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.lp-hold-head strong {
+  color: var(--accent);
+  font-weight: 800;
+}
+.lp-lockbar {
+  height: 12px;
+}
+
+/* Handshape Tip Toggle & Content */
+.lp-tip-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lp-tip-toggle {
+  align-self: flex-start;
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+.lp-tip-toggle svg {
+  color: var(--gold);
+}
+.lp-tip-body {
+  padding: 12px 14px;
+  border-radius: var(--r-ctl);
+  background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* Feedback & Duplicate-letter Release Hint */
+.lp-repeat-hint {
+  margin: 0;
+}
+.lp-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--r-ctl);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.lp-feedback svg {
+  flex: none;
+  margin-top: 1px;
+}
+.lp-feedback--signed {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+  border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
+}
+.lp-feedback--missed {
+  background: var(--bad-soft);
+  color: var(--bad-ink);
+  border: 1px solid color-mix(in srgb, var(--bad) 42%, transparent);
+}
+.lp-feedback--skipped {
+  background: var(--paper-2);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+
+/* Navigation Controls */
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.lp-actions .btn {
+  flex: 1 1 120px;
+}
+
+/* Completion Celebratory Card */
+.lp-complete {
+  max-width: 580px;
+  margin: 24px auto;
+  padding: clamp(26px, 5vw, 40px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(165deg, var(--accent-soft) 0%, var(--paper) 48%);
+}
+.lp-complete-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-solid);
+  box-shadow: 0 12px 28px -10px var(--accent-glow);
+}
+.lp-complete h2 {
+  font-size: clamp(26px, 4vw, 34px);
+  margin: 0;
+}
+.lp-complete-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--gold);
+}
+.lp-complete-stars .is-empty {
+  color: var(--line-strong);
+}
+.lp-complete-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.lp-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.lp-metric-pill--ok {
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  color: var(--ok-text);
+}
+.lp-save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.lp-complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* Friendly Empty / Locked / Error State Cards */
+.lp-state {
+  max-width: 540px;
+  margin: 32px auto;
+  padding: clamp(24px, 5vw, 36px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.lp-state-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--paper-2);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lp-state-icon--warn {
+  background: var(--bad-soft);
+  color: var(--bad-ink);
+  box-shadow: none;
+}
+.lp-state h2 {
+  font-size: 24px;
+  margin: 0;
+}
+.lp-state p {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 42ch;
+}
+.lp-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+@media (max-width: 720px) {
+  .lp-header { margin-bottom: 12px; gap: 8px 12px; }
+  .lesson-panel { padding: 16px 18px; gap: 12px; }
+  .lp-target-stage { padding: 12px; gap: 14px; }
+  .lp-target-letter { font-size: clamp(52px, 14vw, 72px); }
+  .lp-target-hand { width: 84px; }
+  .lp-word-tile { min-width: 40px; height: 46px; font-size: 20px; }
+  .lp-actions .btn { min-height: 44px; }
+}

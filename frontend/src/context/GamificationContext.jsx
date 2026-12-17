@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { fetchSummary } from '../services/api';
 import { useI18n } from '../i18n/I18nContext';
@@ -41,7 +41,7 @@ function UserProgress({ children }) {
     };
   }, [refresh]);
 
-  const applyResult = useCallback(({ summary: next, newAchievements = [] }) => {
+  const applyResult = useCallback(({ summary: next, newAchievements = [] } = {}) => {
     if (!next) return;
     const previous = current.current;
     const level = previous && next.level > previous.level ? next.level : null;
@@ -51,9 +51,27 @@ function UserProgress({ children }) {
       setSummary(next);
       setError(null);
       setLoading(false);
+    } else if (
+      next.dailyGoal?.target !== undefined &&
+      next.dailyGoal.target !== previous.dailyGoal?.target
+    ) {
+      // Cập nhật mục tiêu ngày (GoalPage) độc lập với tính đơn điệu của XP để không bị bỏ rơi
+      const merged = {
+        ...previous,
+        dailyGoal: { ...previous.dailyGoal, target: next.dailyGoal.target },
+      };
+      revision.current += 1;
+      current.current = merged;
+      setSummary(merged);
+      setError(null);
+      setLoading(false);
     }
     if (level || newAchievements.length) {
-      setNotice({ level, badges: newAchievements });
+      setNotice(prev => {
+        const mergedLevel = Math.max(prev?.level ?? 0, level ?? 0) || null;
+        const mergedBadges = [...new Set([...(prev?.badges ?? []), ...newAchievements])];
+        return { level: mergedLevel, badges: mergedBadges };
+      });
     }
   }, []);
 
@@ -63,8 +81,13 @@ function UserProgress({ children }) {
     return () => clearTimeout(timer);
   }, [notice]);
 
+  const value = useMemo(
+    () => ({ summary, loading, error, refresh, applyResult }),
+    [summary, loading, error, refresh, applyResult],
+  );
+
   return (
-    <GamificationContext.Provider value={{ summary, loading, error, refresh, applyResult }}>
+    <GamificationContext.Provider value={value}>
       {children}
       <div className="v2-toast" role="status" aria-atomic="true">
         {notice && (

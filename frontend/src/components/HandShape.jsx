@@ -1,15 +1,18 @@
+import { useHandPreference } from '../context/HandPreferenceContext';
 import { useI18n } from '../i18n/I18nContext';
 import { GUIDE_H, GUIDE_W, handCrop } from '../utils/letters';
 
-// Hình bàn tay của một chữ, cắt từ bảng chữ cái trong trang Hướng dẫn
-export default function HandShape({ letter, className = '' }) {
+// ASL handshape illustration cropped from guide sprite; mirrors cleanly for left-handed learners.
+export default function HandShape({ letter, className = '', mirrored }) {
   const { t } = useI18n();
+  const { isLeft } = useHandPreference();
+  const flip = mirrored ?? isLeft;
   const { x, y, w, h } = handCrop(letter);
   return (
     <span
       role="img"
       aria-label={t('practice.handOf', { l: letter })}
-      className={`hand ${className}`}
+      className={`hand ${flip ? 'hand--mirrored' : ''} ${className}`}
       style={{
         aspectRatio: `${w}/${h}`,
         backgroundSize: `${(GUIDE_W / w) * 100}% auto`,

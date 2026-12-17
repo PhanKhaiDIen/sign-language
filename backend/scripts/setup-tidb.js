@@ -7,7 +7,19 @@ const dotenv = require('dotenv');
 const mysql = require('mysql2/promise');
 
 const FEATURE_LENGTH = 126;
+const MAX_LABEL_LENGTH = 50;
 const BATCH = 300;
+
+function isValidSeedSample(s) {
+    if (!s || typeof s !== 'object' || typeof s.label !== 'string') return false;
+    const label = s.label.trim();
+    if (!label || [...label].length > MAX_LABEL_LENGTH) return false;
+    return (
+        Array.isArray(s.features)
+        && s.features.length === FEATURE_LENGTH
+        && s.features.every(v => typeof v === 'number' && Number.isFinite(v))
+    );
+}
 
 async function main() {
     const envPath = process.argv[2];
@@ -16,9 +28,18 @@ async function main() {
     const missing = ['DST_HOST', 'DST_PORT', 'DST_USER', 'DST_PASSWORD', 'DST_DB'].filter(k => !env[k]);
     if (missing.length) throw new Error(`File env thiếu: ${missing.join(', ')}`);
 
+    const ssl = env.DST_SSL?.trim().toLowerCase() === 'false'
+        ? undefined
+        : { rejectUnauthorized: true, minVersion: 'TLSv1.2' };
+
     const db = await mysql.createConnection({
-        host: env.DST_HOST, port: Number(env.DST_PORT), user: env.DST_USER, password: env.DST_PASSWORD,
-        database: env.DST_DB, ssl: { rejectUnauthorized: true, minVersion: 'TLSv1.2' }, multipleStatements: true,
+        host: env.DST_HOST,
+        port: Number(env.DST_PORT),
+        user: env.DST_USER,
+        password: env.DST_PASSWORD,
+        database: env.DST_DB,
+        ssl,
+        multipleStatements: true,
     });
     try {
         await db.query(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
@@ -32,8 +53,10 @@ async function main() {
         }
         const file = path.join(__dirname, '..', '..', 'frontend', 'public', 'data', 'sign_alphabet_dataset.json');
         const samples = JSON.parse(fs.readFileSync(file, 'utf8'));
-        const bad = samples.findIndex(s => typeof s?.label !== 'string' || !s.label.trim()
-            || !Array.isArray(s.features) || s.features.length !== FEATURE_LENGTH || !s.features.every(Number.isFinite));
+        if (!Array.isArray(samples) || samples.length === 0) {
+            throw new Error('Dataset phải là mảng JSON không rỗng');
+        }
+        const bad = samples.findIndex(s => !isValidSeedSample(s));
         if (bad !== -1) throw new Error(`Mẫu thứ ${bad + 1} trong dataset không hợp lệ`);
 
         await db.beginTransaction();
@@ -53,7 +76,11 @@ async function main() {
     }
 }
 
-main().catch(err => {
-    console.error('LỖI:', err.code || '', err.message); // không in thông tin kết nối
-    process.exitCode = 1;
-});
+if (require.main === module) {
+    main().catch(err => {
+        console.error('LỖI:', err?.code || '', err?.message || String(err)); // không in thông tin kết nối
+        process.exitCode = 1;
+    });
+}
+
+module.exports = { isValidSeedSample };

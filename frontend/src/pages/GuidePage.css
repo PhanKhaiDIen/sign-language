@@ -1,77 +1,671 @@
-.guide { display: flex; flex-direction: column; gap: 56px; padding-top: 32px; }
+/* Atelier FingSpell — Interactive Visual & Textual ASL Reference */
 
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(40px, 5.5vw, 68px);
+  padding-top: clamp(24px, 4vw, 40px);
+}
+
+.guide-icon-flip {
+  transform: scaleX(-1);
+}
+
+/* ---------- Editorial Header ---------- */
 .guide-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
-  gap: 48px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 4.5vw, 56px);
   align-items: center;
 }
-.guide-hero .eyebrow { margin-bottom: 14px; }
-.guide-hero h1 { font-size: clamp(32px, 4vw, 48px); max-width: 16ch; }
-.guide-lead { margin-top: 18px; font-size: 18px; color: var(--on-ground-2); max-width: 46ch; }
-.guide-note { margin-top: 12px; color: var(--on-ground-2); max-width: 52ch; }
-.guide-chart-wrap { perspective: 1200px; }
-.guide-chart { padding: 12px; }
-.guide-chart img { width: 100%; border-radius: 12px; }
 
-.guide-setup { padding: clamp(24px, 4vw, 44px); }
-.guide-setup h2, .guide-two h2, .guide-letters h2 { font-size: clamp(22px, 2.4vw, 28px); }
-.guide-tips {
-  list-style: none;
-  margin-top: 28px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0 40px;
-}
-.guide-tips li {
+.guide-hero-copy {
   display: flex;
-  gap: 16px;
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
 }
-.guide-tip-icon {
-  flex: none;
-  width: 46px; height: 46px;
-  border-radius: 12px;
-  display: grid; place-items: center;
-  background: var(--paper-2);
-  color: var(--accent);
-}
-.guide-tips h3 { font-size: 18px; letter-spacing: -0.01em; }
-.guide-tips p { margin-top: 4px; color: var(--ink-2); }
 
-.guide-two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: start; }
-.guide-steps ol { list-style: none; margin-top: 24px; display: flex; flex-direction: column; gap: 14px; }
-.guide-steps li { display: flex; gap: 16px; align-items: baseline; font-size: 17px; max-width: 60ch; }
-.guide-steps li span {
+.guide-hero h1 {
+  font-size: clamp(32px, 4.2vw, 52px);
+  max-width: 16ch;
+  color: var(--ink);
+}
+
+.guide-lead {
+  font-size: clamp(17px, 1.4vw, 19px);
+  color: var(--ink-2);
+  max-width: 48ch;
+}
+
+.guide-note {
+  padding: 14px 16px;
+  border-radius: var(--r-ctl);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.6;
+  max-width: 56ch;
+}
+
+.guide-mirror-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.guide-mirror-pill svg {
   flex: none;
-  width: 34px; height: 34px;
-  border-radius: 10px;
-  display: grid; place-items: center;
+}
+
+.guide-chart {
+  padding: 12px;
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-2);
+}
+
+.guide-chart img {
+  width: 100%;
+  border-radius: 12px;
+}
+
+/* ---------- Interactive 26-Letter Explorer ---------- */
+.guide-explorer {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.guide-explorer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 28px;
+}
+
+.guide-explorer-head h2,
+.guide-setup h2,
+.guide-two h2,
+.guide-motion h2 {
+  font-size: clamp(23px, 2.5vw, 32px);
+  color: var(--ink);
+}
+
+.guide-explorer-head h2 {
+  margin-top: 6px;
+}
+
+.guide-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.guide-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: min(260px, 100%);
+  flex: 1 1 220px;
+}
+
+.guide-search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+.guide-search input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 42px 0 42px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--line-strong);
   background: var(--paper);
-  color: var(--accent);
-  font-weight: 900;
+  color: var(--ink);
+  font-size: 15px;
+  box-shadow: var(--sh-1);
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.guide-search input::placeholder {
+  color: var(--ink-2);
+}
+
+.guide-search input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* Hide native clear button to avoid double clear controls */
+.guide-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.guide-search-clear {
+  position: absolute;
+  right: 4px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.guide-search-clear:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.guide-hand-seg {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--r-ctl);
+  background: var(--paper);
+  border: 1px solid var(--line);
   box-shadow: var(--sh-1);
 }
-.guide-controls { padding: 28px; }
-.guide-controls-note { margin-top: 8px; color: var(--ink-2); }
-.guide-controls ul { list-style: none; margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
-.guide-controls li { display: flex; gap: 16px; align-items: center; }
-.guide-ctl-tile { width: 86px; aspect-ratio: auto; height: 44px; font-size: 14px; }
-.guide-controls p { color: var(--ink-2); }
 
-.guide-letters > p { margin-top: 8px; color: var(--on-ground-2); }
+.guide-hand-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.guide-hand-seg button:hover {
+  color: var(--ink);
+}
+
+.guide-hand-seg button.is-on {
+  background: var(--accent);
+  color: var(--on-solid);
+}
+
+/* Prominent Letter Studio Card */
+.guide-studio {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 36px);
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--edge, var(--accent));
+  box-shadow: var(--sh-2);
+  align-items: center;
+}
+
+.guide-studio-media {
+  display: grid;
+  place-items: center;
+}
+
+.guide-studio-mat {
+  width: 100%;
+  max-width: 210px;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  background: #EFE9DC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  box-shadow: inset 0 0 0 1px rgba(20, 21, 24, 0.08);
+}
+
+.guide-studio-hand {
+  width: 82%;
+}
+
+.guide-studio-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.guide-studio-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.guide-studio-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.guide-pill-soft {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.guide-pill-motion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  font-size: 12.5px;
+  font-weight: 700;
+  width: fit-content;
+}
+
+.guide-studio-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.guide-studio-glyph {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--edge, var(--accent));
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.guide-studio-hint {
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.guide-studio-foot {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.guide-studio-motion-note {
+  font-size: 14px;
+  color: var(--ink-2);
+  flex: 1 1 260px;
+}
+
+/* 26-Letter Tactile Selector Grid */
 .guide-tiles {
-  margin-top: 24px;
   display: grid;
   grid-template-columns: repeat(13, minmax(0, 1fr));
   gap: 10px;
-  perspective: 900px;
 }
-.guide-tile { font-size: clamp(18px, 2.2vw, 30px); }
 
-@media (max-width: 900px) {
-  .guide-hero, .guide-two { grid-template-columns: 1fr; }
-  .guide-tips { grid-template-columns: 1fr; }
-  .guide-tiles { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.guide-letter-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 54px;
+  aspect-ratio: 1 / 1.05;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--paper);
+  background-image: linear-gradient(var(--edge, var(--accent)) 0 4px, transparent 4px);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: var(--sh-1);
+  transition: transform 0.16s var(--ease-out), border-color 0.16s, box-shadow 0.16s, background-color 0.16s;
+}
+
+.guide-letter-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--sh-2);
+}
+
+.guide-letter-btn.is-selected {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), var(--sh-2);
+  color: var(--accent-strong);
+  transform: translateY(-2px);
+}
+
+.guide-letter-char {
+  font-size: clamp(19px, 1.9vw, 24px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.guide-letter-motion {
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.guide-empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--ink-2);
+  font-weight: 600;
+  border: 1px dashed var(--line-strong);
+}
+
+/* ---------- Setup Tips (4 Cards) ---------- */
+.guide-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.guide-tips {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.guide-tip-card {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: clamp(18px, 2.4vw, 24px);
+  border: 1px solid var(--line);
+}
+
+.guide-tip-icon {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-ctl);
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.guide-tip-card h3 {
+  font-size: 17.5px;
+  color: var(--ink);
+}
+
+.guide-tip-card p {
+  margin-top: 5px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+/* ---------- Routine + Controls & Keyboard ---------- */
+.guide-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.guide-steps,
+.guide-controls {
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid var(--line);
+}
+
+.guide-steps ol {
+  list-style: none;
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.guide-steps li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.guide-step-num {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.guide-steps li p {
+  font-size: 15.5px;
+  line-height: 1.58;
+  color: var(--ink);
+  padding-top: 4px;
+}
+
+.guide-controls-note {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+
+.guide-controls ul {
+  list-style: none;
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guide-controls li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.guide-ctl-tile {
+  flex: none;
+  width: 82px;
+  aspect-ratio: auto;
+  height: 44px;
+  font-size: 14px;
+}
+
+.guide-controls li p {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.guide-keyboard-box {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border-radius: var(--r-ctl);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.guide-keyboard-box svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+/* ---------- Motion Letters Callout (#motion-letters) ---------- */
+.guide-motion {
+  padding: clamp(24px, 3.6vw, 38px);
+  border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--line));
+  background:
+    radial-gradient(ellipse 60% 80% at 96% 12%, var(--gold-soft), transparent 65%),
+    var(--paper);
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(22px, 3vw, 36px);
+  align-items: center;
+  scroll-margin-top: 88px;
+}
+
+.guide-motion-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guide-motion-desc {
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.62;
+}
+
+.guide-motion-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.guide-motion-item {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--edge, var(--gold));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guide-motion-mat {
+  width: 100%;
+  max-width: 124px;
+  margin-inline: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: #EFE9DC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+.guide-motion-hand {
+  width: 82%;
+}
+
+.guide-motion-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guide-motion-text strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.guide-motion-text p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* ---------- Responsive Breakpoints ---------- */
+@media (max-width: 960px) {
+  .guide-hero,
+  .guide-two,
+  .guide-motion {
+    grid-template-columns: 1fr;
+  }
+  .guide-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .guide-studio {
+    grid-template-columns: 1fr;
+  }
+  .guide-studio-mat {
+    max-width: 170px;
+  }
+  .guide-tips,
+  .guide-motion-cards {
+    grid-template-columns: 1fr;
+  }
+  .guide-toolbar {
+    width: 100%;
+  }
+  .guide-hand-seg {
+    width: 100%;
+  }
+  .guide-hand-seg button {
+    flex: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .guide-studio-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .guide-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+    gap: 8px;
+  }
+  .guide-letter-btn {
+    min-height: 50px;
+  }
 }

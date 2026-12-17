@@ -86,14 +86,19 @@ export function useTilt(ref, opts = {}) {
   }, { scope: ref });
 }
 
+export function refreshScrollTriggers() {
+  if (typeof window === 'undefined') return;
+  ScrollTrigger.refresh();
+}
+
 // Mọi [data-tilt] trong scope nghiêng nhẹ (thẻ giấy lớn): mặc định 3.5°, có vệt sáng
-export function useTiltAll(scopeRef, opts = { max: 3.5 }) {
+export function useTiltAll(scopeRef, opts = { max: 3.5 }, deps = []) {
   useGSAP(() => {
     if (reducedMotion() || !canHover()) return;
     const els = gsap.utils.toArray('[data-tilt]', scopeRef.current);
     const offs = els.map(el => attachTilt(el, opts));
     return () => offs.forEach(off => off());
-  }, { scope: scopeRef });
+  }, { scope: scopeRef, dependencies: deps });
 }
 
 // Cuộn mượt toàn trang (Lenis), chạy chung nhịp với GSAP để ScrollTrigger không lệch.

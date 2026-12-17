@@ -1,28 +1,29 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { setUnauthorizedHandler } from '../services/api';
+import { isJwtExpired } from '../utils/jwt';
 
 const AuthContext = createContext(null);
 
-// Đọc thời điểm hết hạn (exp) trong JWT. Chỉ để UI biết token đã hết hạn — server vẫn là nơi xác thực.
-function isTokenExpired(token) {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
-  } catch {
-    return true;
-  }
+function isValidUser(user) {
+  return Boolean(
+    user &&
+    typeof user === 'object' &&
+    !Array.isArray(user) &&
+    (typeof user.id === 'number' || (typeof user.id === 'string' && user.id.trim() !== '')) &&
+    typeof user.username === 'string' &&
+    user.username.trim() !== ''
+  );
 }
 
-function loadSession() {
+function readStoredSession() {
   try {
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user') || 'null');
-    if (token && user && !isTokenExpired(token)) return { token, user };
+    if (token && isValidUser(user) && !isJwtExpired(token)) return { token, user };
   } catch {
     // localStorage hỏng → coi như chưa đăng nhập
   }
-  clearStoredSession();
-  return { token: null, user: null };
+  return null;
 }
 
 function clearStoredSession() {
@@ -30,6 +31,13 @@ function clearStoredSession() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
   } catch { /* The current session can still be cleared in memory. */ }
+}
+
+function loadSession() {
+  const stored = readStoredSession();
+  if (stored) return stored;
+  clearStoredSession();
+  return { token: null, user: null };
 }
 
 export function AuthProvider({ children }) {
@@ -61,8 +69,34 @@ export function AuthProvider({ children }) {
     return () => setUnauthorizedHandler(null);
   }, [logout]);
 
+  // Đồng bộ đăng nhập / đăng xuất giữa các tab cùng trình duyệt
+  useEffect(() => {
+    function onStorage(event) {
+      if (event.key !== null && event.key !== 'token' && event.key !== 'user') return;
+      const next = readStoredSession();
+      if (next) {
+        activeToken.current = next.token;
+        setSession(next);
+        return;
+      }
+      let hasToken = false;
+      try { hasToken = Boolean(localStorage.getItem('token')); } catch { /* treat unreadable storage as signed out */ }
+      if (!hasToken) {
+        activeToken.current = null;
+        setSession({ token: null, user: null });
+      }
+    }
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const value = useMemo(
+    () => ({ user: session.user, token: session.token, session, login, logout }),
+    [session, login, logout],
+  );
+
   return (
-    <AuthContext.Provider value={{ user: session.user, token: session.token, session, login, logout }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

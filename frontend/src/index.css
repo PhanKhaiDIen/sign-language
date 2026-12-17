@@ -1,122 +1,170 @@
-/* FingSpell — giao diện sáng hiện đại: nền trắng ngà, thẻ trắng, chữ than chì, một màu nhấn xanh ngọc.
-   Chế độ Tối (html[data-theme="dark"]) đổi cùng các biến này. Trang chủ và đăng nhập (ảnh tràn viền) dùng .ed/.auth-ed. */
+/* Atelier FingSpell — Warm Architectural Craft (Ink, Jade & Paper)
+   Dual-mode Light (#FAF9F6) & Dark (#0C0D10) with WCAG AA+ contrast across all surfaces. */
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
 @import '@fontsource/inter/800.css';
-@import '@fontsource/cormorant-garamond/500.css';
-@import '@fontsource/cormorant-garamond/600.css';
-@import '@fontsource/cormorant-garamond/500-italic.css';
 @import 'lenis/dist/lenis.css';
 
 :root {
-  --ground: #F7F7F4;
-  --ground-deep: #EDEDE8;
-  --on-ground: #18181B;
-  --on-ground-2: #5B5B66;
-  --tray: #0B0B0C;
+  /* Core surfaces */
+  --ground: #FAF9F6;
+  --ground-deep: #F1EFE9;
+  --on-ground: #141518;
+  --on-ground-2: #525560;
+  --tray: #0C0D10;
 
   --paper: #FFFFFF;
-  --paper-2: #F3F3EF;
-  --ink: #18181B;
-  --ink-2: #5B5B66;
-  --line: #E4E4DF;
-  --accent: #0D7F70;
-  --accent-strong: #0A6A5D;
-  --accent-soft: #E2F3F0;
-  /* nền đậm cho phần tử "đang chọn" */
-  --solid: #0D7F70;
+  --paper-2: #F4F3EE;
+  --ink: #141518;
+  --ink-2: #525560;
+  --line: #E4E2DA;
+  --line-strong: #CECBC0;
+
+  /* Brand Jade & Warm Gold */
+  --accent: #0B7A6C;
+  --accent-strong: #085F54;
+  --accent-soft: #E3F4F0;
+  --accent-glow: rgba(11, 122, 108, .18);
+  --solid: #0B7A6C;
   --on-solid: #FFFFFF;
+  --gold: #C97D0E;
+  --gold-soft: rgba(201, 125, 14, .14);
 
-  /* Mép thẻ theo nhóm chữ */
-  --g-af: #E2603F;
-  --g-gl: #E9B23A;
-  --g-mr: #3F9C8C;
-  --g-sz: #7B6AB3;
-  --g-ctl: #B4B4AE;
+  /* Letter group architectural accents */
+  --g-af: #D95334;
+  --g-gl: #D6961B;
+  --g-mr: #198977;
+  --g-sz: #6C5CB0;
+  --g-ctl: #8F9199;
 
-  /* Trạng thái (luôn đi kèm hình dạng: ✓ ✗ nét đứt) */
-  --ok: #1F9D85;
-  --ok-ink: #063A31;
-  --ok-soft: rgba(31, 157, 133, .14);
-  --ok-text: #0B6B5C;
-  --bad: #E2603F;
-  --bad-ink: #9A3418;
-  --bad-soft: rgba(226, 96, 63, .12);
-  --mid-soft: rgba(233, 178, 58, .18);
-  --wait: #D99A1E;
+  /* Semantic status (always paired with icons/patterns) */
+  --ok: #0E8A72;
+  --ok-ink: #FFFFFF;
+  --ok-soft: rgba(14, 138, 114, .12);
+  --ok-text: #086755;
+  --bad: #C83E2B;
+  --bad-ink: #991B1B;
+  --bad-soft: rgba(200, 62, 43, .11);
+  --mid-soft: rgba(214, 150, 27, .16);
 
-  --r-card: 16px;
-  --r-ctl: 10px;
-  --r-chip: 8px;
-
-  /* viền mảnh + bóng rất nhẹ: thẻ tách nền mà không nặng */
-  --sh-1: 0 0 0 1px var(--line), 0 1px 2px rgba(24, 24, 27, .05);
-  --sh-2: 0 0 0 1px var(--line), 0 10px 28px -12px rgba(24, 24, 27, .18);
+  /* Radii & Elevation */
+  --r-card: 20px;
+  --r-ctl: 12px;
+  --r-chip: 10px;
+  --sh-1: 0 0 0 1px var(--line), 0 1px 2px rgba(20, 21, 24, .04), 0 4px 12px -6px rgba(20, 21, 24, .06);
+  --sh-2: 0 0 0 1px var(--line), 0 10px 28px -10px rgba(20, 21, 24, .14), 0 2px 6px -2px rgba(20, 21, 24, .05);
+  --sh-3: 0 0 0 1px var(--line), 0 20px 48px -16px rgba(20, 21, 24, .22);
   --sh-press: 0 0 0 1px var(--line);
 
+  /* Motion & Type */
   --ease-out: cubic-bezier(.16, 1, .3, 1);
-  --font: 'Inter', system-ui, sans-serif;
-  --font-display: 'Inter', system-ui, sans-serif;
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --page-x: clamp(16px, 4vw, 48px);
-  --max: 1200px;
+  --max: 1220px;
+
+  /* Editorial token aliases synced to theme */
+  --ed-night: var(--ground);
+  --ed-night-2: var(--paper);
+  --ed-cream: var(--ink);
+  --ed-mute: var(--ink-2);
+  --ed-hair: var(--line);
+  --ed-gold: var(--accent);
+  --ed-gold-hi: var(--accent-strong);
+  --ed-ink: var(--on-solid);
 
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --ground: #0F1012;
-  --ground-deep: #1A1B1E;
-  --on-ground: #F4F4F5;
-  --on-ground-2: #A1A1AA;
-  --paper: #18191C;
-  --paper-2: #222327;
-  --ink: #F4F4F5;
-  --ink-2: #A1A1AA;
-  --line: #2A2B30;
+  --ground: #0C0D10;
+  --ground-deep: #14161B;
+  --on-ground: #F5F5F7;
+  --on-ground-2: #A6ABB8;
+
+  --paper: #15171D;
+  --paper-2: #1E212A;
+  --ink: #F5F5F7;
+  --ink-2: #A6ABB8;
+  --line: #272B35;
+  --line-strong: #373D4C;
+
   --accent: #2DD4BF;
   --accent-strong: #5EEAD4;
-  --accent-soft: rgba(45, 212, 191, .12);
+  --accent-soft: rgba(45, 212, 191, .14);
+  --accent-glow: rgba(45, 212, 191, .24);
   --solid: #2DD4BF;
-  --on-solid: #0B0B0C;
-  --ok-text: #6EE7D2;
-  --bad-ink: #FCA5A5;
-  --g-ctl: #71717A;
-  --sh-1: 0 0 0 1px var(--line);
-  --sh-2: 0 0 0 1px var(--line), 0 12px 32px -12px rgba(0, 0, 0, .7);
+  --on-solid: #080B0E;
+  --gold: #F5B041;
+  --gold-soft: rgba(245, 176, 65, .16);
+
+  --ok: #10B981;
+  --ok-ink: #041A13;
+  --ok-soft: rgba(16, 185, 129, .16);
+  --ok-text: #6EE7B7;
+  --bad: #F43F5E;
+  --bad-ink: #FDA4AF;
+  --bad-soft: rgba(244, 63, 94, .16);
+  --mid-soft: rgba(245, 176, 65, .18);
+  --g-ctl: #7E8494;
+
+  --sh-1: 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, .35);
+  --sh-2: 0 0 0 1px var(--line), 0 14px 36px -14px rgba(0, 0, 0, .75);
+  --sh-3: 0 0 0 1px var(--line-strong), 0 24px 60px -16px rgba(0, 0, 0, .85);
   --sh-press: 0 0 0 1px var(--line);
+
+  --ed-night: var(--ground);
+  --ed-night-2: var(--paper);
+  --ed-cream: var(--ink);
+  --ed-mute: var(--ink-2);
+  --ed-hair: var(--line);
+  --ed-gold: var(--accent);
+  --ed-gold-hi: var(--accent-strong);
+  --ed-ink: var(--on-solid);
+
   color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { background: var(--ground); }
+html {
+  background: var(--ground);
+  scroll-behavior: smooth;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) var(--ground);
+}
 body {
   min-height: 100vh;
   background: var(--ground);
   color: var(--on-ground);
   font-family: var(--font);
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.58;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   font-variant-numeric: tabular-nums;
+  overflow-x: clip;
 }
 
 img, svg, canvas, video { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
-a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+a { color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 
 ::selection { background: var(--accent-soft); color: var(--ink); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 
-html { scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) var(--ground); }
-::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: var(--ground); }
-::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 6px; border: 3px solid var(--ground); }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 999px;
+  border: 2px solid var(--ground);
+}
 
-h1, h2, h3 { line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; font-weight: 700; }
-h1, h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; }
+h1, h2, h3 { line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; font-weight: 700; }
+h1, h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.035em; line-height: 1.06; }
 p { text-wrap: pretty; }
 
 .visually-hidden {
@@ -124,13 +172,13 @@ p { text-wrap: pretty; }
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 .skip-link:focus {
-  position: fixed; top: 12px; left: 12px; z-index: 100;
+  position: fixed; top: 12px; left: 12px; z-index: 120;
   width: auto; height: auto; clip: auto;
-  padding: 10px 16px;
+  padding: 10px 18px;
   border-radius: var(--r-ctl);
   background: var(--paper);
   color: var(--ink);
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: var(--sh-2);
 }
 
@@ -138,10 +186,10 @@ p { text-wrap: pretty; }
   width: 100%;
   max-width: var(--max);
   margin: 0 auto;
-  padding: 24px var(--page-x) 64px;
+  padding: 28px var(--page-x) 80px;
 }
 
-/* ---------- Thẻ giấy ---------- */
+/* ---------- Architectural Surface Cards ---------- */
 .paper {
   background: var(--paper);
   color: var(--ink);
@@ -149,14 +197,12 @@ p { text-wrap: pretty; }
   box-shadow: var(--sh-1);
 }
 
-/* Thẻ có độ dày: các lớp giấy mỏng dưới mép thẻ + bóng đổ mềm */
 .card3d {
   position: relative;
   will-change: transform;
   box-shadow: var(--sh-2);
 }
 
-/* Ánh sáng theo con trỏ trên thẻ đang nghiêng: phía xa con trỏ tối dần */
 .tilt-glare { position: relative; }
 .tilt-glare::after {
   content: "";
@@ -165,19 +211,19 @@ p { text-wrap: pretty; }
   border-radius: inherit;
   pointer-events: none;
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%),
-    rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 35%, rgba(0, 0, 0, .06) 100%);
+    rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, .05) 100%);
   opacity: var(--go, 0);
   transition: opacity .35s var(--ease-out);
 }
 
-/* Ô chữ hai mặt: rê chuột hoặc focus thì lật */
-.ftile { display: block; perspective: 700px; text-decoration: none; }
+/* ---------- Tactile 2-Sided Alphabet Tile ---------- */
+.ftile { display: block; perspective: 720px; text-decoration: none; }
 .ftile-inner {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   transform-style: preserve-3d;
-  transition: transform .55s var(--ease-out);
+  transition: transform .52s var(--ease-out);
 }
 .ftile-face {
   grid-area: 1 / 1;
@@ -189,43 +235,77 @@ p { text-wrap: pretty; }
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 2px;
-  border-radius: 10px;
+  gap: 3px;
+  border-radius: 12px;
   background: var(--solid);
   color: var(--on-solid);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   box-shadow: var(--sh-2);
-  padding: 4px;
+  padding: 5px;
   overflow: hidden;
   text-align: center;
 }
-.ftile-back .hand { width: 62%; }
+.ftile-back .hand { width: 64%; }
 .ftile:hover .ftile-inner, .ftile:focus-visible .ftile-inner { transform: rotateY(180deg) translateZ(10px); }
+.ftile-motion-dot {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 
-/* Mép màu theo nhóm chữ: một dải in trên mặt thẻ, ôm theo góc bo */
-.edge { background-image: linear-gradient(var(--edge, var(--g-af)) 0 14px, transparent 14px); }
+/* Letter group top stripe */
+.edge { background-image: linear-gradient(var(--edge, var(--g-af)) 0 10px, transparent 10px); }
 .edge-af { --edge: var(--g-af); }
 .edge-gl { --edge: var(--g-gl); }
 .edge-mr { --edge: var(--g-mr); }
 .edge-sz { --edge: var(--g-sz); }
 .edge-ctl { --edge: var(--g-ctl); }
 
-/* Hình bàn tay cắt từ bảng chữ cái (xem utils/letters.js handCrop) */
-.hand { display: block; background: #E9E1D3 url(/images/guide.png) no-repeat; border-radius: 12px; }
+/* Handshape sprite with left-handed mirror support */
+.hand {
+  display: block;
+  background: #EFE9DC url(/images/guide.png) no-repeat;
+  border-radius: 12px;
+  transition: transform .25s var(--ease-out);
+}
+.hand--mirrored { transform: scaleX(-1); }
 
-/* Khay camera */
+/* ---------- Camera Tray (explicit dark surface + dark editorial tokens!) ---------- */
 .tray {
   position: relative;
   background: var(--tray);
   border-radius: var(--r-card);
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: 0 0 0 1px var(--line), 0 16px 40px -18px rgba(0, 0, 0, .45);
   aspect-ratio: 16 / 9;
+  --paper: #16181E;
+  --paper-2: #22252F;
+  --ink: #F5F5F7;
+  --ink-2: #A6ABB8;
+  --line: rgba(255, 255, 255, .14);
+  --accent: #2DD4BF;
+  --on-solid: #080B0E;
+  --ed-night: #0C0D10;
+  --ed-night-2: #16181E;
+  --ed-cream: #F5F5F7;
+  --ed-mute: #A6ABB8;
+  --ed-hair: rgba(255, 255, 255, .16);
+  --ed-gold: #2DD4BF;
+  --ed-gold-hi: #5EEAD4;
+  --ed-ink: #080B0E;
+  color-scheme: dark;
 }
 .tray canvas { width: 100%; height: 100%; object-fit: cover; }
 
-/* ---------- Nút: phím có hành trình nhấn ---------- */
+/* ---------- Tactile Buttons ---------- */
 .btn {
   --btn-bg: var(--paper);
   --btn-ink: var(--ink);
@@ -245,64 +325,87 @@ p { text-wrap: pretty; }
   cursor: pointer;
   box-shadow: var(--sh-1);
   transform: translateY(0);
-  transition: transform .18s var(--ease-out), box-shadow .18s var(--ease-out), background-color .18s;
+  transition: transform .18s var(--ease-out), box-shadow .18s var(--ease-out), background-color .18s, color .18s;
 }
-.btn:hover { transform: translateY(-1px); box-shadow: var(--sh-2); }
-.btn:active { transform: translateY(1px); box-shadow: var(--sh-press); transition-duration: .06s; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--sh-2); }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--sh-press); transition-duration: .06s; }
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn-ink { --btn-bg: var(--solid); --btn-ink: var(--on-solid); }
-.btn-sun { --btn-bg: var(--accent); --btn-ink: var(--on-solid); }
+.btn-sun {
+  --btn-bg: var(--accent);
+  --btn-ink: var(--on-solid);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 8px 20px -8px var(--accent-glow);
+}
+.btn-sun:hover:not(:disabled) {
+  --btn-bg: var(--accent-strong);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .16), 0 12px 24px -8px var(--accent-glow);
+}
 .btn-ghost {
   --btn-bg: transparent;
   --btn-ink: currentColor;
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.btn-ghost:hover { box-shadow: inset 0 0 0 1px var(--line); background: color-mix(in srgb, currentColor 9%, transparent); }
-.paper .btn-ghost:hover { background: var(--paper-2); }
+.btn-ghost:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.paper .btn-ghost:hover:not(:disabled) { background: var(--paper-2); }
 .btn-sm { min-height: 40px; padding: 0 14px; font-size: 14px; }
+@media (max-width: 720px) {
+  .btn-sm { min-height: 44px; padding: 0 15px; }
+}
 
-/* Nhãn nhỏ trong thẻ */
 .label {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: .01em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
   color: var(--ink-2);
 }
 
-/* Thanh khoá chữ: nét đứt khi chờ, đầy khi khoá */
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.serif { font-family: var(--font-display); font-weight: 500; }
+
+/* Progress Lockbar */
 .lockbar {
-  height: 14px;
-  border-radius: 7px;
-  border: 2px dashed var(--line);
+  height: 12px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
 }
 .lockbar > i {
   display: block;
   height: 100%;
   width: calc(var(--p, 0) * 100%);
-  background: var(--accent);
-  transition: width .1s linear;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  transition: width .08s linear;
 }
 
-/* Chữ cái và con số lớn: serif hiển thị như trang chủ */
 body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-letter,
 .pr-pile strong, .wb-readout strong, .pr-result strong, .pd-typed strong) {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
-/* Ô chữ nhỏ (dải 26 chữ, lưới chữ) */
 .tile {
   position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 5 / 6;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
-  font-weight: 900;
-  background-image: linear-gradient(var(--edge, var(--g-af)) 0 6px, transparent 6px);
+  font-weight: 800;
+  background-image: linear-gradient(var(--edge, var(--g-af)) 0 5px, transparent 5px);
   box-shadow: var(--sh-1);
   transition: transform .22s var(--ease-out), box-shadow .22s var(--ease-out);
 }
@@ -317,119 +420,128 @@ body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-
   color: var(--bad-ink);
   font-weight: 600;
   font-size: 14px;
-  border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bad) 42%, transparent);
 }
 
-@media (max-width: 720px) {
-  .page { padding-top: 14px; padding-bottom: 40px; }
+.info-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--r-ctl);
+  background: var(--accent-soft);
+  color: var(--ok-text);
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
 }
 
-
-/* ---------- Cảnh ảnh tối: token và thành phần dùng chung cho trang chủ + đăng nhập ---------- */
-:root {
-  /* Tên cũ của bộ "Edition", nay trỏ về hệ màu chung (đổi theo Sáng/Tối) */
-  --ed-night: var(--ground);
-  --ed-night-2: var(--paper);
-  --ed-cream: var(--ink);
-  --ed-mute: var(--ink-2);
-  --ed-hair: var(--line);
-  --ed-gold: var(--accent);
-  --ed-gold-hi: var(--accent-strong);
-  --ed-ink: var(--on-solid);
-}
-:root[data-theme="dark"] {
-  --ed-night: var(--ground);
-  --ed-night-2: var(--paper);
-  --ed-cream: var(--ink);
-  --ed-mute: var(--ink-2);
-  --ed-hair: var(--line);
-  --ed-gold: var(--accent);
-  --ed-gold-hi: var(--accent-strong);
-  --ed-ink: var(--on-solid);
-}
-
-/* Cảnh ảnh tràn viền (trang chủ, đăng nhập/đăng ký) luôn tối: than trung tính, chữ trắng, nhấn xanh ngọc */
-.ed, .auth-ed, .nav-float {
-  --ground: #0B0B0C;
-  --ground-deep: #18191C;
-  --on-ground: #F4F4F5;
-  --on-ground-2: #A1A1AA;
-  --paper: #18191C;
-  --paper-2: #222327;
-  --ink: #F4F4F5;
-  --ink-2: #A1A1AA;
-  --line: rgba(255, 255, 255, .14);
+/* ---------- Dark Photo Scenes (Auth & Dark Hero Canvas) ---------- */
+.auth-ed, .nav-float {
+  --ground: #0C0D10;
+  --ground-deep: #15171D;
+  --on-ground: #F5F5F7;
+  --on-ground-2: #A6ABB8;
+  --paper: #15171D;
+  --paper-2: #1E212A;
+  --ink: #F5F5F7;
+  --ink-2: #A6ABB8;
+  --line: rgba(255, 255, 255, .15);
+  --line-strong: rgba(255, 255, 255, .28);
   --accent: #2DD4BF;
   --accent-strong: #5EEAD4;
-  --accent-soft: rgba(45, 212, 191, .14);
+  --accent-soft: rgba(45, 212, 191, .16);
   --solid: #2DD4BF;
-  --on-solid: #0B0B0C;
-  --ok-text: #6EE7D2;
-  --bad-ink: #FCA5A5;
-  --sh-1: 0 0 0 1px rgba(255, 255, 255, .1);
-  --sh-2: 0 0 0 1px rgba(255, 255, 255, .12), 0 24px 48px -20px rgba(0, 0, 0, .8);
-  --sh-press: 0 0 0 1px rgba(255, 255, 255, .1);
-  --ed-night: #0B0B0C;
-  --ed-night-2: #18191C;
-  --ed-cream: #F4F4F5;
-  --ed-mute: rgba(244, 244, 245, .68);
+  --on-solid: #080B0E;
+  --ok-text: #6EE7B7;
+  --bad-ink: #FDA4AF;
+  --sh-1: 0 0 0 1px rgba(255, 255, 255, .12);
+  --sh-2: 0 0 0 1px rgba(255, 255, 255, .14), 0 24px 48px -20px rgba(0, 0, 0, .8);
+  --sh-press: 0 0 0 1px rgba(255, 255, 255, .12);
+  --ed-night: #0C0D10;
+  --ed-night-2: #15171D;
+  --ed-cream: #F5F5F7;
+  --ed-mute: rgba(245, 245, 247, .74);
   --ed-hair: rgba(255, 255, 255, .2);
   --ed-gold: #2DD4BF;
   --ed-gold-hi: #5EEAD4;
-  --ed-ink: #0B0B0C;
+  --ed-ink: #080B0E;
   color-scheme: dark;
 }
 
-/* Khay camera luôn tối trung tính, màu nhấn xanh ngọc */
-.tray {
-  --paper: #18191C;
-  --paper-2: #222327;
-  --ink: #F4F4F5;
-  --ink-2: #A1A1AA;
-  --line: #2A2B30;
-  --accent: #2DD4BF;
-  --on-solid: #0B0B0C;
-  color-scheme: dark;
-}
-
-.serif { font-family: var(--font-display); font-style: italic; font-weight: 500; }
-.eyebrow {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--ed-gold);
-}
-
-/* ---------- Nút viên thuốc ---------- */
+/* ---------- Pill Buttons ---------- */
 .pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   min-height: 48px;
   padding: 0 24px;
   border-radius: 999px;
+  border: 0;
   font-weight: 700;
   font-size: 15px;
   text-decoration: none;
-  transition: background-color .25s var(--ease-out), color .25s, transform .25s var(--ease-out);
+  cursor: pointer;
+  transition: background-color .22s var(--ease-out), color .22s, transform .22s var(--ease-out), box-shadow .22s;
 }
-.pill:hover { transform: translateY(-2px); }
-.pill:active { transform: translateY(1px); }
-.pill-gold { background: var(--ed-gold); color: var(--ed-ink); }
-.pill-gold:hover { background: var(--ed-gold-hi); }
-.pill-line { box-shadow: inset 0 0 0 1px var(--ed-cream); color: var(--ed-cream); }
-.pill-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.pill:hover:not(:disabled) { transform: translateY(-2px); }
+.pill:active:not(:disabled) { transform: translateY(1px); }
+.pill-gold {
+  background: var(--accent);
+  color: var(--on-solid);
+  box-shadow: 0 8px 24px -8px var(--accent-glow);
+}
+.pill-gold:hover:not(:disabled) { background: var(--accent-strong); }
+.pill-line {
+  background: color-mix(in srgb, var(--paper) 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 45%, transparent);
+  color: var(--ink);
+}
+.pill-line:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 
+/* Seamless footer transitions on full-bleed pages */
+main:has(.ed) + .foot,
+main:has(.auth-ed) + .foot {
+  margin-top: 0;
+}
 
-/* ---------- Chuyển cảnh giữa trang (View Transitions): mờ nhanh, trang mới trượt lên nhẹ. Navbar có tên riêng nên đứng yên. ---------- */
+/* Mobile spacing clears the floating Coach launcher */
+@media (max-width: 720px) {
+  .page { padding-top: 16px; padding-bottom: 96px; }
+}
+
+/* Route loading fallback */
+.route-fallback {
+  min-height: 48vh;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+/* Admin 403 card */
+.admin-gate {
+  max-width: 520px;
+  margin: 48px auto;
+  padding: 36px 28px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.admin-gate svg { color: var(--gold); }
+.admin-gate p { color: var(--ink-2); max-width: 40ch; }
+
+/* View Transitions */
 .nav { view-transition-name: site-nav; }
-::view-transition-old(root) { animation: vt-recede .35s ease both; }
-::view-transition-new(root) { animation: vt-reveal .35s ease both; }
+::view-transition-old(root) { animation: vt-recede .28s ease both; }
+::view-transition-new(root) { animation: vt-reveal .28s ease both; }
 @keyframes vt-recede { to { opacity: 0; } }
-@keyframes vt-reveal { from { opacity: 0; transform: translateY(6px); } }
+@keyframes vt-reveal { from { opacity: 0; transform: translateY(5px); } }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
     transition-duration: .01ms !important;
     animation-duration: .01ms !important;
@@ -437,4 +549,3 @@ body :is(.tile, .pr-letter, .pd-letter, .pd-output, .pg-cell-letter, .pg-recent-
   }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
-
