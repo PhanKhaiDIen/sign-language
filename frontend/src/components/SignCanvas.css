@@ -12,6 +12,7 @@
 .cv-count {
   position: absolute;
   inset: 0;
+  z-index: 3;
   display: grid;
   place-items: center;
   perspective: 900px;
@@ -38,6 +39,7 @@
 .cv-rec {
   position: absolute;
   left: 16px; right: 16px; bottom: 16px;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -68,25 +70,90 @@
 .cv-label {
   border: 0;
   aspect-ratio: auto;
-  padding: 6px 0;
+  min-height: 44px;
+  padding: 6px 2px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  font-size: 18px;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 17px;
   line-height: 1.1;
 }
-.cv-label small { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.cv-label.is-word { grid-column: span 2; font-size: 14px; }
-.cv-label:hover:not(:disabled) { transform: translateY(-3px); box-shadow: var(--sh-2); }
+.cv-label small { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.cv-label.is-word { grid-column: span 2; font-size: 13.5px; }
+.cv-label:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--sh-2); }
 .cv-label.is-on { background-color: var(--solid); color: var(--on-solid); }
-.cv-label.is-on small { color: var(--on-ground-2); }
+/* Fix critical contrast on selected tile count badge */
+.cv-label.is-on small { color: var(--on-solid); opacity: .88; }
 .cv-label:disabled { cursor: not-allowed; opacity: .6; }
 
 .cv-rec-actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
 .cv-rec-actions .btn-sun { flex: 1; }
 
 .cv-actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
-.cv-danger { --btn-bg: var(--bad-soft); --btn-ink: var(--bad-ink); box-shadow: inset 0 0 0 2px var(--bad), var(--sh-1); }
-.cv-danger:hover { box-shadow: inset 0 0 0 2px var(--bad), var(--sh-2); }
-.cv-sync { min-height: 1.55em; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.cv-danger { --btn-bg: var(--bad-soft); --btn-ink: var(--bad-ink); box-shadow: inset 0 0 0 1.5px var(--bad), var(--sh-1); }
+.cv-danger:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--bad), var(--sh-2); }
+
+/* Thanh xác nhận nội tuyến (thay cho native confirm()) */
+.cv-confirm {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--paper-2);
+  border: 1.5px solid var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cv-confirm.is-danger {
+  background: var(--bad-soft);
+  border-color: color-mix(in srgb, var(--bad) 50%, transparent);
+}
+.cv-confirm-text {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.cv-confirm-text svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--gold);
+}
+.cv-confirm.is-danger .cv-confirm-text { color: var(--bad-ink); }
+.cv-confirm.is-danger .cv-confirm-text svg { color: var(--bad); }
+.cv-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cv-banner {
+  margin-top: 12px;
+}
+.cv-sync {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+@media (max-width: 720px) {
+  .cv-labels {
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 8px;
+  }
+  .cv-label {
+    min-height: 44px;
+    padding: 6px 4px;
+  }
+  .cv-actions .btn-sm {
+    min-height: 44px;
+  }
+}

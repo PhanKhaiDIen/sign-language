@@ -28,7 +28,10 @@ export default function Footer() {
     <footer className="foot">
       <div className="foot-inner">
         <div className="foot-brand">
-          <p className="foot-word"><span className="foot-mark" aria-hidden="true" />FingSpell</p>
+          <p className="foot-word">
+            <span className="foot-mark" aria-hidden="true" />
+            FingSpell
+          </p>
           <p className="foot-about">{t('footer.about')}</p>
           <p className="foot-by">{t('footer.by')}</p>
           {USE_MOCK && <p className="footer-demo">{t('footer.demo')}</p>}
@@ -36,6 +39,7 @@ export default function Footer() {
 
         <div className="foot-col">
           <p className="foot-h">{t('footer.app')}</p>
+          <Link to="/learn">{t('v2.learn')}</Link>
           <Link to="/predictor">{t('nav.predictor')}</Link>
           <Link to="/practice">{t('nav.practice')}</Link>
           <Link to="/progress">{t('nav.progress')}</Link>
@@ -46,8 +50,12 @@ export default function Footer() {
           <p className="foot-h">{t('footer.contact')}</p>
           <a href="tel:+84332605243"><Phone size={16} aria-hidden="true" /> 0332 605 243</a>
           <a href="mailto:phankhaidien252@gmail.com"><Mail size={16} aria-hidden="true" /> phankhaidien252@gmail.com</a>
-          <a href="https://github.com/PhanKhaiDIen/sign-language" target="_blank" rel="noopener noreferrer"><GithubIcon /> {t('footer.source')}</a>
-          <a href="https://www.facebook.com/khaidien.phan/" target="_blank" rel="noopener noreferrer"><FacebookIcon /> Facebook</a>
+          <a href="https://github.com/PhanKhaiDIen/sign-language" target="_blank" rel="noopener noreferrer">
+            <GithubIcon /> {t('footer.source')}
+          </a>
+          <a href="https://www.facebook.com/khaidien.phan/" target="_blank" rel="noopener noreferrer">
+            <FacebookIcon /> Facebook
+          </a>
         </div>
       </div>
       <div className="foot-base">

@@ -5,15 +5,19 @@ const I18nContext = createContext(null);
 const KEY = 'fingspell:locale';
 const DEFAULT_LANG = 'en';
 
-// Mỗi lần ghé trang luôn bắt đầu bằng tiếng Anh. Lựa chọn của người dùng chỉ giữ trong tab
-// đang mở (sessionStorage): tải lại vẫn giữ, đóng tab mở lại thì về tiếng Anh.
 function initialLang() {
   try {
-    const saved = sessionStorage.getItem(KEY);
+    const saved = localStorage.getItem(KEY);
     if (saved === 'vi' || saved === 'en') return saved;
   } catch {
-    // storage bị chặn → dùng mặc định
+    // storage bị chặn → đọc ngôn ngữ trình duyệt
   }
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.language === 'string'
+      && navigator.language.toLowerCase().startsWith('vi')) {
+      return 'vi';
+    }
+  } catch { /* ignore */ }
   return DEFAULT_LANG;
 }
 
@@ -28,14 +32,24 @@ export function I18nProvider({ children }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  useEffect(() => {
+    function onStorage(event) {
+      if (event.key !== KEY) return;
+      if (event.newValue === 'vi' || event.newValue === 'en') setLangState(event.newValue);
+    }
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const setLang = useCallback((next) => {
-    setLangState(next);
-    try { sessionStorage.setItem(KEY, next); } catch { /* bỏ qua */ }
+    const valid = next === 'vi' ? 'vi' : 'en';
+    setLangState(valid);
+    try { localStorage.setItem(KEY, valid); } catch { /* bỏ qua */ }
   }, []);
 
   const t = useCallback((key, vars) => {
     const raw = lookup(STRINGS[lang], key) ?? lookup(STRINGS[DEFAULT_LANG], key) ?? key;
-    if (!vars) return raw;
+    if (!vars || typeof raw !== 'string') return raw;
     return raw.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));
   }, [lang]);
 
@@ -54,9 +68,13 @@ export function errText(t, err, ctx) {
   const s = err?.status;
   if (s === 0) return t('err.network');
   if (s === 401) return t(ctx === 'login' ? 'err.login401' : 'err.session401');
+  if (s === 403) return t('err.forbidden403');
+  if (s === 404) return t('err.notFound404');
   if (s === 409) return t('err.email409');
+  if (s === 413) return t('err.tooLarge413');
   if (s === 400) return t('err.invalid400');
   if (s === 429) return t('err.tooMany');
   if (s >= 500) return t('err.server');
+  if (typeof err?.message === 'string' && err.message.startsWith('err.')) return t(err.message);
   return err?.message || String(err);
 }

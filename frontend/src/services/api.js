@@ -4,17 +4,25 @@ const API_URL = import.meta.env?.VITE_API_URL || 'http://localhost:5000/api';
 // npm run dev:mock → dùng backend giả lập trong trình duyệt (không cần DB/backend)
 export const USE_MOCK = import.meta.env?.VITE_USE_MOCK === 'true';
 
+const DEFAULT_TIMEOUT_MS = 15_000;
+const CHAT_TIMEOUT_MS = 30_000;
+
 // AuthContext đăng ký hàm này để tự đăng xuất khi server báo token hết hạn (401)
 let onUnauthorized = null;
 export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn;
 }
 
-async function request(path, { method = 'GET', body, token, fallbackError = 'Có lỗi xảy ra' } = {}) {
+async function request(path, { method = 'GET', body, token, timeoutMs = DEFAULT_TIMEOUT_MS, fallbackError = 'err.server' } = {}) {
   const unauthorized = onUnauthorized;
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller && timeoutMs > 0
+    ? setTimeout(() => controller.abort(), timeoutMs)
+    : null;
 
   let res;
   try {
@@ -22,9 +30,13 @@ async function request(path, { method = 'GET', body, token, fallbackError = 'Có
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller?.signal,
     });
-  } catch {
-    throw Object.assign(new Error('network'), { status: 0 });
+  } catch (err) {
+    const timedOut = err?.name === 'AbortError';
+    throw Object.assign(new Error(timedOut ? 'err.network' : 'network'), { status: 0, timedOut });
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 
   // Server có thể trả HTML/rỗng (404, proxy lỗi...) → không để res.json() làm crash
@@ -32,7 +44,7 @@ async function request(path, { method = 'GET', body, token, fallbackError = 'Có
 
   if (!res.ok) {
     if (res.status === 401 && token && unauthorized === onUnauthorized) unauthorized?.(token);
-    throw Object.assign(new Error(data?.message || `${fallbackError} (HTTP ${res.status})`), { status: res.status });
+    throw Object.assign(new Error(data?.message || fallbackError), { status: res.status });
   }
   return data;
 }
@@ -41,7 +53,7 @@ function real_registerUser(username, email, password) {
   return request('/auth/register', {
     method: 'POST',
     body: { username, email, password },
-    fallbackError: 'Đăng ký thất bại',
+    fallbackError: 'err.server',
   });
 }
 
@@ -49,12 +61,12 @@ function real_loginUser(email, password) {
   return request('/auth/login', {
     method: 'POST',
     body: { email, password },
-    fallbackError: 'Đăng nhập thất bại',
+    fallbackError: 'err.server',
   });
 }
 
 function real_fetchTrainingSamples() {
-  return request('/training-samples', { fallbackError: 'Không tải được dataset' });
+  return request('/training-samples', { fallbackError: 'err.server' });
 }
 
 // replace = true → ghi đè toàn bộ dataset trên server; false → thêm vào
@@ -63,12 +75,12 @@ function real_uploadTrainingSamples(samples, token, { replace = false } = {}) {
     method: 'POST',
     body: samples,
     token,
-    fallbackError: 'Upload thất bại',
+    fallbackError: 'err.server',
   });
 }
 
 function real_clearTrainingSamples(token) {
-  return request('/training-samples', { method: 'DELETE', token, fallbackError: 'Xóa thất bại' });
+  return request('/training-samples', { method: 'DELETE', token, fallbackError: 'err.server' });
 }
 
 function real_savePracticeResult(result, token) {
@@ -76,12 +88,12 @@ function real_savePracticeResult(result, token) {
     method: 'POST',
     body: result,
     token,
-    fallbackError: 'Lưu kết quả luyện tập thất bại',
+    fallbackError: 'err.server',
   });
 }
 
 function real_fetchPracticeStats(token) {
-  return request('/practice/stats', { token, fallbackError: 'Không tải được thống kê luyện tập' });
+  return request('/practice/stats', { token, fallbackError: 'err.server' });
 }
 
 // Mock lỗi 401 cũng phải tự đăng xuất giống backend thật
@@ -101,9 +113,40 @@ function withMock(realFn, mockFn, tokenIndex) {
 
 export const registerUser = withMock(real_registerUser, mock.registerUser);
 export const loginUser = withMock(real_loginUser, mock.loginUser);
-export const fetchTrainingSamples = withMock(real_fetchTrainingSamples, mock.fetchTrainingSamples);
-export const uploadTrainingSamples = withMock(real_uploadTrainingSamples, mock.uploadTrainingSamples, 1);
-export const clearTrainingSamples = withMock(real_clearTrainingSamples, mock.clearTrainingSamples, 0);
+
+// Cache bộ mẫu huấn luyện trong bộ nhớ (gộp request đồng thời) và xoá cache khi upload/clear.
+let trainingSamplesCache = null;
+
+export function invalidateTrainingSamplesCache() {
+  trainingSamplesCache = null;
+}
+
+const fetchTrainingSamplesImpl = withMock(real_fetchTrainingSamples, mock.fetchTrainingSamples);
+const uploadTrainingSamplesImpl = withMock(real_uploadTrainingSamples, mock.uploadTrainingSamples, 1);
+const clearTrainingSamplesImpl = withMock(real_clearTrainingSamples, mock.clearTrainingSamples, 0);
+
+export function fetchTrainingSamples() {
+  if (!trainingSamplesCache) {
+    trainingSamplesCache = fetchTrainingSamplesImpl().catch(err => {
+      trainingSamplesCache = null;
+      throw err;
+    });
+  }
+  return trainingSamplesCache;
+}
+
+export async function uploadTrainingSamples(samples, token, opts) {
+  const result = await uploadTrainingSamplesImpl(samples, token, opts);
+  invalidateTrainingSamplesCache();
+  return result;
+}
+
+export async function clearTrainingSamples(token) {
+  const result = await clearTrainingSamplesImpl(token);
+  invalidateTrainingSamplesCache();
+  return result;
+}
+
 export const savePracticeResult = withMock(real_savePracticeResult, mock.savePracticeResult, 1);
 export const fetchPracticeStats = withMock(real_fetchPracticeStats, mock.fetchPracticeStats, 0);
 
@@ -118,6 +161,6 @@ export const completeLesson = withMock(
 );
 export const fetchLeaderboard = withMock(() => request('/leaderboard/weekly'), mock.fetchLeaderboard);
 export const sendChat = withMock(
-  (body, token) => request('/chat', { method: 'POST', body, token }),
+  (body, token) => request('/chat', { method: 'POST', body, token, timeoutMs: CHAT_TIMEOUT_MS }),
   mock.sendChat, 1,
 );

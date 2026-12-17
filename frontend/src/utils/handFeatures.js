@@ -9,14 +9,16 @@ const HAND_LENGTH = POINTS_PER_HAND * 3;      // 63
 export const FEATURE_LENGTH = HAND_LENGTH * 2; // 126 — khớp với backend
 
 export const KNN_K = 4;
-// Ngưỡng trên đặc trưng đã chuẩn hoá (đơn vị: cỡ bàn tay) = phân vị 97% khoảng cách tới
-// mẫu cùng nhãn gần nhất trên bộ mẫu 1303 mẫu; đổi bộ mẫu lớn thì đo lại.
-export const DIST_THRESHOLD = 2.05;
+// Ngưỡng trên đặc trưng đẳng hướng đã chuẩn hoá (đơn vị: cỡ bàn tay), hiệu chỉnh từ
+// LOO trên bộ mẫu sạch 1302 mẫu (p97 = 0.70, p99 = 1.18, LOO = 98.85%, lọc OOD > 94%).
+export const DIST_THRESHOLD = 1.6;
 // Bộ mẫu được nhân thêm bản xoay để chịu cổ tay nghiêng; không xoay tới mức H/U, K/P, G/Q lẫn nhau
-const AUG_ANGLES = [-20, -10, 10, 20];
+export const AUG_ANGLES = [-20, -10, 10, 20];
+
+const DEFAULT_HAND_COLORS = { left: '#E9B23A', right: '#2DD4BF', lineWidth: 3, radius: 3 };
 
 export function hasHands(results) {
-    return (results.multiHandLandmarks?.length ?? 0) > 0;
+    return (results?.multiHandLandmarks?.length ?? 0) > 0;
 }
 
 // Bộ mẫu được ghi trên webcam laptop khung ngang 16:9 (1280×720). MediaPipe chia x cho
@@ -37,7 +39,7 @@ export function aspectScale(width, height) {
 
 // Stable identity independent of detection order; never guess missing/duplicate labels.
 export function recordingSlot(results) {
-    const hands = results.multiHandLandmarks ?? [];
+    const hands = results?.multiHandLandmarks ?? [];
     if (!hands.length || hands.length > 2) return null;
     const labels = hands.map((_, i) => results.multiHandedness?.[i]?.label);
     if (labels.some(l => l !== 'Left' && l !== 'Right') || new Set(labels).size !== labels.length) return null;
@@ -57,50 +59,127 @@ export function collectRecordingFrame(buffer, results, stream) {
 }
 
 function frameSize(results) {
-    const img = results.image;
+    const img = results?.image;
     return {
         w: img?.width || img?.videoWidth || 0,
         h: img?.height || img?.videoHeight || 0,
     };
 }
 
+// Độ lớn lòng bàn tay (cổ tay → gốc ngón giữa) trong đơn vị vuông đẳng hướng.
+function handSpan(lm, w, h) {
+    if (!lm || lm.length < 10 || !lm[0] || !lm[9]) return 0;
+    const { sx, sy } = aspectScale(w, h);
+    return Math.hypot((lm[9].x - lm[0].x) * sx * REF_LONG_OVER_SHORT, (lm[9].y - lm[0].y) * sy);
+}
+
+function pickBestHandIndex(indices, hands, w, h) {
+    let best = indices[0];
+    let bestSpan = handSpan(hands[best], w, h);
+    let bestY = hands[best]?.[0]?.y ?? Infinity;
+    for (let n = 1; n < indices.length; n++) {
+        const i = indices[n];
+        const span = handSpan(hands[i], w, h);
+        const y = hands[i]?.[0]?.y ?? Infinity;
+        if (span > bestSpan + 1e-9 || (Math.abs(span - bestSpan) <= 1e-9 && y < bestY)) {
+            best = i;
+            bestSpan = span;
+            bestY = y;
+        }
+    }
+    return best;
+}
+
+// Chọn tay chính trong kết quả MediaPipe theo tay thuận ('right' | 'left').
+// MediaPipe gán nhãn trên ảnh chưa lật gương: tay phải thật → 'Left', tay trái thật → 'Right'.
+// Khi trùng nhãn, luôn chọn bàn tay lớn hơn (palm span lớn hơn) / cao hơn thay vì ghi đè ngầm.
+export function selectPrimaryHand(results, preferredHand = 'right') {
+    const hands = results?.multiHandLandmarks ?? [];
+    if (!hands.length) return -1;
+    if (hands.length === 1) return 0;
+    const { w, h } = frameSize(results);
+    const desired = preferredHand === 'left' ? 'Right' : 'Left';
+    const matching = [];
+    for (let i = 0; i < hands.length; i++) {
+        if (results.multiHandedness?.[i]?.label === desired) matching.push(i);
+    }
+    const candidates = matching.length ? matching : hands.map((_, i) => i);
+    return pickBestHandIndex(candidates, hands, w, h);
+}
+
 // Vector 126 số: [tay trái (63) | tay phải (63)], toạ độ tính tương đối với cổ tay,
 // đã quy đổi tỉ lệ khung hình (xem aspectScale).
 // MediaPipe gán nhãn "Left"/"Right" theo ảnh chưa lật gương, nên phải đảo lại.
-export function extractFeatures(results) {
+export function extractFeatures(results, options = {}) {
+    const { preferredHand = 'right', allHands = false } = options ?? {};
     let leftFeat = new Array(HAND_LENGTH).fill(0);
     let rightFeat = new Array(HAND_LENGTH).fill(0);
+    const hands = results?.multiHandLandmarks ?? [];
+    if (!hands.length) return [...leftFeat, ...rightFeat];
+
     const { w, h } = frameSize(results);
     const { sx, sy } = aspectScale(w, h);
-
-    results.multiHandLandmarks?.forEach((lm, i) => {
-        const handedness = results.multiHandedness?.[i]?.label;
+    const toVec = lm => {
         const wrist = lm[0];
-        const norm = lm.flatMap(p => [(p.x - wrist.x) * sx, (p.y - wrist.y) * sy, (p.z - wrist.z) * sx]);
-        if (handedness === 'Left') rightFeat = norm;
-        else leftFeat = norm;
-    });
+        return lm.flatMap(p => [(p.x - wrist.x) * sx, (p.y - wrist.y) * sy, (p.z - wrist.z) * sx]);
+    };
 
+    if (!allHands) {
+        const idx = selectPrimaryHand(results, preferredHand);
+        if (idx >= 0 && hands[idx]?.length) {
+            const handedness = results.multiHandedness?.[idx]?.label;
+            const norm = toVec(hands[idx]);
+            if (handedness === 'Left') rightFeat = norm;
+            else leftFeat = norm;
+        }
+        return [...leftFeat, ...rightFeat];
+    }
+
+    const leftIndices = [];
+    const rightIndices = [];
+    for (let i = 0; i < hands.length; i++) {
+        if (!hands[i]?.length) continue;
+        const handedness = results.multiHandedness?.[i]?.label;
+        if (handedness === 'Left') rightIndices.push(i);
+        else leftIndices.push(i);
+    }
+    if (leftIndices.length) leftFeat = toVec(hands[pickBestHandIndex(leftIndices, hands, w, h)]);
+    if (rightIndices.length) rightFeat = toVec(hands[pickBestHandIndex(rightIndices, hands, w, h)]);
     return [...leftFeat, ...rightFeat];
 }
 
-// Một tay (63 số) → 42 số: bỏ z (nhiễu), chia cho cỡ bàn tay (cổ tay → gốc ngón giữa)
-// để tay gần/xa camera như nhau, và lật tay trái về hướng tay phải.
+// Một tay (63 số) → 42 số đẳng hướng: bỏ z (nhiễu), nhân x với tỉ lệ 16/9 để về đơn vị vuông,
+// chia cho cỡ bàn tay (cổ tay → gốc ngón giữa) để tay gần/xa như nhau, và lật tay trái về tay phải.
 function normHand(h, mirror) {
     if (!h.some(v => v !== 0)) return new Array(42).fill(0);
-    const size = Math.hypot(h[27], h[28]) || 1;   // landmark 9 = gốc ngón giữa
+    const sx = REF_LONG_OVER_SHORT;
+    const size = Math.hypot(h[27] * sx, h[28]) || 1;   // landmark 9 = gốc ngón giữa
+    const sign = mirror ? -sx : sx;
     const out = [];
-    for (let k = 0; k < POINTS_PER_HAND; k++) out.push((mirror ? -h[3 * k] : h[3 * k]) / size, h[3 * k + 1] / size);
+    for (let k = 0; k < POINTS_PER_HAND; k++) {
+        out.push((h[3 * k] * sign) / size, h[3 * k + 1] / size);
+    }
     return out;
 }
 
 // Vector 126 số thô (extractFeatures / bộ mẫu) → 84 số: [tay chính | tay phụ], đã chuẩn hoá.
-// Tay chính = tay ở ô "tay phải" nếu có, không thì tay còn lại (đã lật) — nên dùng tay nào cũng được.
-export function normalizeFeatures(f) {
-    const left = f.slice(0, HAND_LENGTH), right = f.slice(HAND_LENGTH);
+// Ưu tiên tay theo preferredHand ('right' mặc định, hoặc 'left' cho người thuận tay trái);
+// nếu chỉ có 1 tay thì luôn dùng tay đó (lật tay trái về hướng tay phải).
+export function normalizeFeatures(raw, preferredHand = 'right') {
+    const left = raw.slice(0, HAND_LENGTH), right = raw.slice(HAND_LENGTH);
     const hasL = left.some(v => v !== 0), hasR = right.some(v => v !== 0);
     const a = normHand(left, true), b = normHand(right, false);
+    if (preferredHand === 'left') {
+        return hasL ? [...a, ...(hasR ? b : new Array(42).fill(0))] : [...b, ...new Array(42).fill(0)];
+    }
     return hasR ? [...b, ...(hasL ? a : new Array(42).fill(0))] : [...a, ...new Array(42).fill(0)];
+}
+
+// Chuyển khoảng cách kNN thành điểm khớp 0..100 thân thiện cho giao diện.
+export function confidenceFromDistance(distance, threshold = DIST_THRESHOLD) {
+    if (!Number.isFinite(distance) || distance < 0 || !Number.isFinite(threshold) || threshold <= 0) return 0;
+    if (distance >= threshold) return 0;
+    return Math.max(0, Math.min(100, Math.round((1 - distance / threshold) * 100)));
 }
 
 // Xoay vector thô quanh cổ tay trong mặt phẳng ảnh
@@ -114,15 +193,18 @@ export function rotateFeatures(f, deg) {
     return out;
 }
 
-// Chuẩn hoá + nhân bản xoay một lần cho mỗi bộ mẫu (nhớ theo tham chiếu mảng)
+// Chuẩn hoá + nhân bản xoay một lần cho mỗi bộ mẫu (nhớ theo tham chiếu mảng).
+// Nhóm theo từng mẫu gốc để 1 mẫu nhiễu xoay 5 góc không thể chiếm hết k phiếu.
 const prepared = new WeakMap();
 function prepare(dataset) {
     let p = prepared.get(dataset);
     if (!p) {
-        p = dataset.flatMap(s => [0, ...AUG_ANGLES].map(a => ({
+        const angles = [0, ...AUG_ANGLES];
+        p = dataset.map((s, sampleIndex) => ({
+            sampleIndex,
             label: s.label,
-            f: normalizeFeatures(a ? rotateFeatures(s.features, a) : s.features),
-        })));
+            variants: angles.map(a => normalizeFeatures(a ? rotateFeatures(s.features, a) : s.features)),
+        }));
         prepared.set(dataset, p);
     }
     return p;
@@ -130,19 +212,23 @@ function prepare(dataset) {
 
 // Trả về { label, distance }. label = null nếu không có tay hoặc mẫu gần nhất quá xa.
 // dataset là bộ mẫu thô ({label, features[126]}), được chuẩn hoá bên trong.
-export function knnPredict(features, dataset, k = KNN_K, threshold = DIST_THRESHOLD) {
+export function knnPredict(features, dataset, k = KNN_K, threshold = DIST_THRESHOLD, preferredHand = 'right') {
     if (!dataset?.length || features.every(v => v === 0)) {
         return { label: null, distance: null };
     }
 
-    // Giữ k láng giềng gần nhất bằng cách chèn, không sắp xếp cả bộ mẫu mỗi khung hình
-    const q = normalizeFeatures(features);
+    // Mỗi mẫu gốc chỉ được đóng góp tối đa 1 phiếu (ở góc xoay gần nhất)
+    const q = normalizeFeatures(features, preferredHand);
     const nearest = [];
     for (const s of prepare(dataset)) {
-        let sum = 0;
-        for (let i = 0; i < q.length; i++) { const d = q[i] - s.f[i]; sum += d * d; }
-        if (nearest.length < k || sum < nearest[nearest.length - 1].dist) {
-            nearest.push({ label: s.label, dist: sum });
+        let minDist = Infinity;
+        for (const f of s.variants) {
+            let sum = 0;
+            for (let i = 0; i < q.length; i++) { const d = q[i] - f[i]; sum += d * d; }
+            if (sum < minDist) minDist = sum;
+        }
+        if (nearest.length < k || minDist < nearest[nearest.length - 1].dist) {
+            nearest.push({ label: s.label, dist: minDist });
             nearest.sort((a, b) => a.dist - b.dist);
             if (nearest.length > k) nearest.pop();
         }
@@ -166,7 +252,8 @@ export function knnPredict(features, dataset, k = KNN_K, threshold = DIST_THRESH
 }
 
 // Vẽ frame camera (lật gương) và khung xương bàn tay lên canvas
-export function drawHands(canvas, results, colors) {
+export function drawHands(canvas, results, colors = DEFAULT_HAND_COLORS) {
+    const style = { ...DEFAULT_HAND_COLORS, ...(colors || {}) };
     // Canvas theo đúng tỉ lệ khung camera (dọc trên điện thoại) để hình không bị méo;
     // CSS object-fit: cover lo phần khớp vào khay.
     const { w, h } = frameSize(results);
@@ -186,19 +273,20 @@ export function drawHands(canvas, results, colors) {
 
     results.multiHandLandmarks?.forEach((lm, i) => {
         const flipped = lm.map(p => ({ ...p, x: 1 - p.x }));
-        const color = results.multiHandedness?.[i]?.label === 'Left' ? colors.left : colors.right;
-        window.drawConnectors(ctx, flipped, window.HAND_CONNECTIONS, { color, lineWidth: colors.lineWidth ?? 3 });
-        window.drawLandmarks(ctx, flipped, { color: '#ffffff', radius: colors.radius ?? 3 });
+        const color = results.multiHandedness?.[i]?.label === 'Left' ? style.left : style.right;
+        window.drawConnectors?.(ctx, flipped, window.HAND_CONNECTIONS, { color, lineWidth: style.lineWidth });
+        window.drawLandmarks?.(ctx, flipped, { color: '#ffffff', radius: style.radius });
     });
 }
 
 export function isValidSample(s) {
-    return (
+    return Boolean(
         s &&
         typeof s.label === 'string' &&
         s.label.trim() !== '' &&
         Array.isArray(s.features) &&
         s.features.length === FEATURE_LENGTH &&
-        s.features.every(v => typeof v === 'number' && Number.isFinite(v))
+        s.features.every(v => typeof v === 'number' && Number.isFinite(v)) &&
+        s.features.some(v => v !== 0)
     );
 }

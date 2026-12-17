@@ -1,19 +1,33 @@
 const pool = require('../config/db');
 const { withUserProgress, readSummary, awardXp } = require('../services/gamification');
 
+const VALID_LABEL_RE = /^[A-Z]$|^(?:space|delete|idle)$/i;
+const MAX_DISTANCE = 1000;
+
+function normalizePracticeLabel(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim().toUpperCase();
+  if (!trimmed || [...trimmed].length > 50 || !VALID_LABEL_RE.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
+
+function isValidDistance(distance) {
+  if (distance == null) return true;
+  return typeof distance === 'number' && Number.isFinite(distance) && distance >= 0 && distance <= MAX_DISTANCE;
+}
+
 const createPracticeResult = async (req, res) => {
   const userId = req.user.userId;
-  const { targetLabel, predictedLabel, isCorrect, distance } = req.body ?? {};
+  const { targetLabel: rawTarget, predictedLabel: rawPredicted, isCorrect, distance } = req.body ?? {};
+  const targetLabel = normalizePracticeLabel(rawTarget);
+  const predictedLabel = normalizePracticeLabel(rawPredicted);
 
-  if (
-    typeof targetLabel !== 'string' || !targetLabel || [...targetLabel].length > 50 ||
-    typeof predictedLabel !== 'string' || !predictedLabel || [...predictedLabel].length > 50 ||
-    typeof isCorrect !== 'boolean' ||
-    (distance != null && !Number.isFinite(distance))
-  ) {
+  if (!targetLabel || !predictedLabel || typeof isCorrect !== 'boolean' || !isValidDistance(distance)) {
     return res.status(400).json({ message: 'Dữ liệu luyện tập không hợp lệ' });
   }
-  // Không tin isCorrect từ client: tự tính lại từ 2 nhãn
+  // Không tin isCorrect từ client: tự tính lại từ 2 nhãn đã chuẩn hoá
   if (isCorrect !== (targetLabel === predictedLabel)) {
     return res.status(400).json({ message: 'isCorrect không khớp với targetLabel/predictedLabel' });
   }
@@ -80,18 +94,24 @@ const getPracticeStats = async (req, res) => {
         attempts: Number(summary.attempts),
         correct: Number(summary.correct),
         accuracy: Number(summary.accuracy),
-        avgDistance: summary.avgDistance,
+        avgDistance: summary.avgDistance == null ? null : Number(summary.avgDistance),
       },
-      byLabel,
+      byLabel: byLabel.map(r => ({
+        targetLabel: r.targetLabel,
+        attempts: Number(r.attempts),
+        correct: Number(r.correct),
+        accuracy: Number(r.accuracy),
+      })),
       recent: recent.map(item => ({
         ...item,
         isCorrect: Boolean(item.isCorrect),
+        distance: item.distance == null ? null : Number(item.distance),
       })),
     });
   } catch (err) {
-    console.error(err);
+    console.error('[practice]', pool.describeDbError(err));
     res.status(500).json({ message: 'Lỗi server' });
   }
 };
 
-module.exports = { createPracticeResult, getPracticeStats };
+module.exports = { createPracticeResult, getPracticeStats, normalizePracticeLabel, isValidDistance };

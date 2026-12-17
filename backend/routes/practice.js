@@ -9,6 +9,6 @@ const {
 
 // Kết quả do trình duyệt chấm (nhận diện chạy trên máy người dùng) nên chỉ chặn spam XP, không kiểm chứng được.
 router.post('/results', verifyToken, rateLimit({ windowMs: 60_000, max: 30, key: byUser }), createPracticeResult);
-router.get('/stats', verifyToken, getPracticeStats);
+router.get('/stats', verifyToken, rateLimit({ windowMs: 60_000, max: 60, key: byUser }), getPracticeStats);
 
 module.exports = router;
