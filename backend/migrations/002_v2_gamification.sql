@@ -60,11 +60,10 @@ FROM (
     WHERE is_correct = 1
       AND OCTET_LENGTH(target_label) = 1
       AND ASCII(UPPER(target_label)) BETWEEN 65 AND 90
-      AND UPPER(target_label) NOT IN ('J', 'Z')
     GROUP BY user_id, UPPER(target_label)
 ) AS first_correct_letters
 GROUP BY user_id
-HAVING COUNT(*) >= 24
+HAVING COUNT(*) >= 26
 ON DUPLICATE KEY UPDATE unlocked_at = user_achievements.unlocked_at;
 
 SET time_zone = @previous_time_zone;

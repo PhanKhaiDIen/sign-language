@@ -10,7 +10,7 @@ const isoTimestamp = value => new Date(value.replace(' ', 'T') + 'Z').toISOStrin
 
 // Kết quả do trình duyệt chấm nên không kiểm chứng được: trần XP/ngày để bảng xếp hạng không bị farm.
 const DAILY_XP_CAP = 500;
-const STATIC_ALPHABET_COUNT = 24; // 26 chữ cái trừ J và Z (cần chuyển động)
+const ALPHABET_COUNT = 26; // Đủ 26 chữ cái A–Z (24 chữ tĩnh + 2 chữ chuyển động J, Z)
 const LEADERBOARD_CACHE_TTL_MS = 30_000;
 
 let leaderboardCache = null; // { weekStart, data, cachedAt, expiresAt }
@@ -124,11 +124,10 @@ async function awardXp(db, userId, now, { amount: requested, source, stars, less
              FROM practice_results
              WHERE user_id = ? AND is_correct = 1
                AND OCTET_LENGTH(target_label) = 1
-               AND ASCII(UPPER(target_label)) BETWEEN 65 AND 90
-               AND UPPER(target_label) NOT IN ('J', 'Z')`,
+               AND ASCII(UPPER(target_label)) BETWEEN 65 AND 90`,
             [userId]
         );
-        alphabetComplete = Number(row.letters) >= STATIC_ALPHABET_COUNT;
+        alphabetComplete = Number(row.letters) >= ALPHABET_COUNT;
     }
 
     const eligible = earnedAchievements({

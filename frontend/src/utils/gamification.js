@@ -5,7 +5,7 @@ const DAY_MS = 86_400_000;
 const VIETNAM_OFFSET_MS = 7 * 3_600_000;
 
 export const STATIC_LETTERS = LETTERS.filter(letter => !MOTION_LETTERS.includes(letter));
-const STATIC_LETTER_SET = new Set(STATIC_LETTERS);
+const ALL_LETTER_SET = new Set(LETTERS);
 
 export const ACHIEVEMENT_IDS = [
   'first_sign', 'streak_3', 'streak_7', 'xp_100', 'xp_500', 'perfect_lesson', 'alphabet_complete',
@@ -71,7 +71,7 @@ export function summarizeProgress(progress, now) {
 
 export function awardAchievements(progress, correctLabels, now, { correctSign = false, stars } = {}) {
   const { xp, streak } = summarizeProgress(progress, now);
-  const alphabet = new Set(correctLabels.filter(label => STATIC_LETTER_SET.has(label)));
+  const alphabet = new Set(correctLabels.filter(label => ALL_LETTER_SET.has(label)));
   const earned = {
     first_sign: correctSign,
     streak_3: streak.current >= 3,
@@ -79,7 +79,7 @@ export function awardAchievements(progress, correctLabels, now, { correctSign = 
     xp_100: xp >= 100,
     xp_500: xp >= 500,
     perfect_lesson: stars === 3,
-    alphabet_complete: correctSign && alphabet.size >= STATIC_LETTER_SET.size,
+    alphabet_complete: correctSign && alphabet.size >= ALL_LETTER_SET.size,
   };
   const existing = new Set(progress.achievements.map(achievement => achievement.id));
   const newAchievements = ACHIEVEMENT_IDS.filter(id => earned[id] && !existing.has(id));

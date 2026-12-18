@@ -143,6 +143,8 @@
   cursor: pointer;
 }
 .nav-icon:hover { background: var(--paper-2); color: var(--ink); }
+.nav-icon.is-left-hand { color: var(--accent); background: var(--accent-soft); }
+.nav-icon.is-left-hand svg { transform: scaleX(-1); }
 .nav-auth { display: flex; gap: 8px; }
 .nav-auth .btn { border-radius: 999px; }
 .nav-auth .btn:not(.btn-ghost) { --btn-bg: var(--accent); --btn-ink: var(--on-solid); }

@@ -12,7 +12,7 @@ const CAM_FAIL = {
   error: ['cam.error', null],
 };
 
-export const CameraTray = forwardRef(function CameraTray({ videoRef, loading, status = 'live', children }, canvasRef) {
+export const CameraTray = forwardRef(function CameraTray({ videoRef, loading, status = 'live', onRetry, children }, canvasRef) {
   const { t } = useI18n();
   const fail = CAM_FAIL[status];
   return (
@@ -26,7 +26,7 @@ export const CameraTray = forwardRef(function CameraTray({ videoRef, loading, st
           <AlertTriangle size={32} aria-hidden="true" />
           <strong>{t(fail[0])}</strong>
           {fail[1] && <span>{t(fail[1])}</span>}
-          <button className="btn btn-sun btn-sm" onClick={() => window.location.reload()}>{t('cam.retry')}</button>
+          <button type="button" className="btn btn-sun btn-sm" onClick={onRetry ?? (() => window.location.reload())}>{t('cam.retry')}</button>
         </div>
       ) : (loading || status === 'starting') && (
         <div className="wb-loading" role="status">
@@ -77,7 +77,7 @@ export const FlipCard = forwardRef(function FlipCard({ flipped, front, back, cla
   );
 });
 
-export function LoadError({ message }) {
+export function LoadError({ message, onRetry }) {
   const { t } = useI18n();
   return (
     <div className="page">
@@ -85,6 +85,7 @@ export function LoadError({ message }) {
         <AlertTriangle size={40} aria-hidden="true" />
         <h1>{t('cam.loadError')}</h1>
         <p>{message}</p>
+        {onRetry && <button type="button" className="btn btn-sun btn-sm" onClick={onRetry}>{t('learn.retry')}</button>}
       </div>
     </div>
   );

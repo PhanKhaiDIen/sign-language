@@ -205,7 +205,7 @@ test('trainingController validates samples, chunks bulk inserts by 300, and cach
     assert.equal(selectCount, 3);
 });
 
-test('gamification getSummary avoids FOR UPDATE, awardXp skips 0-XP rows & uses 24 static letters, leaderboard caches 30s', async t => {
+test('gamification getSummary avoids FOR UPDATE, awardXp skips 0-XP rows & checks all 26 letters, leaderboard caches 30s', async t => {
     const queries = [];
     t.mock.method(pool, 'query', async sql => {
         queries.push(sql);
@@ -237,7 +237,7 @@ test('gamification getSummary avoids FOR UPDATE, awardXp skips 0-XP rows & uses 
     assert.equal(txQueries.some(q => q.includes('INSERT INTO xp_events')), false);
     assert.equal(txQueries.some(q => q.includes('FROM practice_results')), false);
 
-    // When alphabet_complete NOT unlocked, query checks 24 static letters excluding J & Z
+    // When alphabet_complete NOT unlocked, query checks all 26 A–Z letters (including J & Z)
     let scannedSql = '';
     const mockDb2 = {
         async query(sql) {
@@ -246,13 +246,14 @@ test('gamification getSummary avoids FOR UPDATE, awardXp skips 0-XP rows & uses 
             if (sql.includes('SELECT achievement_id FROM user_achievements')) return [[]];
             if (sql.includes('FROM practice_results')) {
                 scannedSql = sql;
-                return [[{ letters: 24 }]];
+                return [[{ letters: 26 }]];
             }
             return [[]];
         },
     };
     const resAlpha = await awardXp(mockDb2, 1, new Date('2026-01-02T05:00:00Z'), { amount: 10, source: 'practice' });
-    assert.match(scannedSql, /NOT IN \('J', 'Z'\)/);
+    assert.match(scannedSql, /BETWEEN 65 AND 90/);
+    assert.equal(/NOT IN \('J', 'Z'\)/.test(scannedSql), false);
     assert.ok(resAlpha.newAchievements.includes('alphabet_complete'));
 
     // completeLesson: 0 stars awards 0 XP and does not overwrite existing lesson_progress

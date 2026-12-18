@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Flame, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
+import { Flame, Hand, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useGamification } from '../context/GamificationContext';
 import { useAuth } from '../context/AuthContext';
+import { useHandPreference } from '../context/HandPreferenceContext';
 import { useI18n } from '../i18n/I18nContext';
 import { USE_MOCK } from '../services/api';
 import RevealLink from './RevealLink';
@@ -12,6 +13,7 @@ import './Navbar.css';
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { t, lang, setLang } = useI18n();
+  const { isLeft, toggleHand } = useHandPreference();
   const navigate = useNavigate();
   const { summary, loading, error, refresh } = useGamification();
   // Trang học theo chế độ Sáng/Tối; trang chủ và đăng nhập/đăng ký là cảnh ảnh tràn viền: thanh điều hướng nổi trên ảnh
@@ -97,7 +99,12 @@ export default function Navbar() {
           ) : error ? <button className="btn" onClick={refresh}>{t('learn.retry')}</button>
             : loading && <span role="status">{t('common.loading')}</span>)}
           <div className="nav-tools">
-            <button className="nav-icon" onClick={toggleTheme} aria-pressed={dark}
+            <button type="button" className={`nav-icon ${isLeft ? 'is-left-hand' : ''}`} onClick={toggleHand} aria-pressed={isLeft}
+              aria-label={`${t('nav.handToggle')}: ${t(isLeft ? 'nav.handLeft' : 'nav.handRight')}`}
+              title={t(isLeft ? 'nav.handLeft' : 'nav.handRight')}>
+              <Hand size={18} aria-hidden="true" />
+            </button>
+            <button type="button" className="nav-icon" onClick={toggleTheme} aria-pressed={dark}
               aria-label={t(dark ? 'nav.themeLight' : 'nav.themeDark')} title={t(dark ? 'nav.themeLight' : 'nav.themeDark')}>
               {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
             </button>
