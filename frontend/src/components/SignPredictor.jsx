@@ -1,45 +1,25 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  Delete,
-  Hand,
-  Space,
-  Square,
-  Trash2,
-  Volume2,
-} from 'lucide-react';
-import { useHandTrackingControl } from '../hooks/useHandTracking';
+import { CheckCircle2, Hand, Trash2, Volume2 } from 'lucide-react';
+import { useHandTracking } from '../hooks/useHandTracking';
 import { useAuth } from '../context/AuthContext';
-import { useHandPreference } from '../context/HandPreferenceContext';
 import { useVoice } from '../context/VoiceContext';
 import { fetchTrainingSamples } from '../services/api';
-import {
-  DIST_THRESHOLD,
-  drawHands,
-  extractFeatures,
-  KNN_K,
-  knnPredict,
-} from '../utils/handFeatures';
+import { drawHands, extractFeatures, knnPredict } from '../utils/handFeatures';
 import { edgeClass } from '../utils/letters';
 import { errText, useI18n } from '../i18n/I18nContext';
 import { useDeal, useTilt, useTiltAll } from '../motion/motion';
 import { CameraTray, FlipCard, LoadError, Readouts } from './Workbench';
 import './SignPredictor.css';
 
-const HOLD_MS = 1050;        // giữ yên tay ~1.05s theo đồng hồ thực (độc lập FPS)
-const GRACE_MS = 180;        // dung sai ngắn cho nhiễu 1–2 khung hình
+const CONFIRM_FRAMES = 36;   // ~1.2 giây ở 30fps
 const COOLDOWN_MS = 900;
 const FLASH_MS = 700;        // thẻ lật hiện "Đã gõ" trong bao lâu
-const HAND_COLORS = { left: '#E9B23A', right: '#2DD4BF', lineWidth: 4, radius: 4 };
 
 export default function SignPredictor() {
   const { t } = useI18n();
   const { available: canSpeak, read, stop } = useVoice();
   const { user } = useAuth();
-  const { hand, isLeft, toggleHand } = useHandPreference();
   const scope = useRef(null);
   const tiltRef = useRef(null);
   const videoRef = useRef(null);
@@ -50,59 +30,29 @@ export default function SignPredictor() {
 
   const [dataset, setDataset] = useState(null);
   const [loadError, setLoadError] = useState(null);
-  const [retryCount, setRetryCount] = useState(0);
   const [prediction, setPrediction] = useState(null);
   const [text, setText] = useState('');
   const [pendingLabel, setPendingLabel] = useState(null);
   const [pendingProgress, setPendingProgress] = useState(0);
   const [typed, setTyped] = useState(null);
   const [speaking, setSpeaking] = useState(false);
-  const [copied, setCopied] = useState(false);
-
   useLayoutEffect(() => stop, [text, stop]);
 
   useEffect(() => {
-    let active = true;
     fetchTrainingSamples()
-      .then(data => { if (active) setDataset(data); })
-      .catch(err => { if (active) setLoadError(err); });
-    return () => { active = false; };
-  }, [retryCount]);
+      .then(data => setDataset(data))
+      .catch(err => setLoadError(err));
+  }, []);
 
   const datasetRef = useRef(null);
   useEffect(() => { datasetRef.current = dataset; }, [dataset]);
 
-  const holdRef = useRef({
-    label: null,
-    startedAt: 0,
-    lastSeenAt: 0,
-    committed: false,
-    cooldownUntil: 0,
-  });
-  const lastUiRef = useRef({ prediction: null, pendingLabel: null, pendingProgress: 0 });
+  const stableLabelRef = useRef(null);
+  const stableCountRef = useRef(0);
+  const cooldownUntilRef = useRef(0);
+  const committedRef = useRef(false);
   const flashTimerRef = useRef(null);
-  const copyTimerRef = useRef(null);
-  useEffect(() => () => {
-    clearTimeout(flashTimerRef.current);
-    clearTimeout(copyTimerRef.current);
-  }, []);
-
-  const publishUi = useCallback((nextPred, nextPending, nextProgress) => {
-    const qProgress = Math.round(nextProgress * 25) / 25;
-    const prev = lastUiRef.current;
-    if (prev.prediction !== nextPred) {
-      prev.prediction = nextPred;
-      setPrediction(nextPred);
-    }
-    if (prev.pendingLabel !== nextPending) {
-      prev.pendingLabel = nextPending;
-      setPendingLabel(nextPending);
-    }
-    if (prev.pendingProgress !== qProgress) {
-      prev.pendingProgress = qProgress;
-      setPendingProgress(qProgress);
-    }
-  }, []);
+  useEffect(() => () => clearTimeout(flashTimerRef.current), []);
 
   const commitLabel = useCallback((lb) => {
     if (lb === 'space') {
@@ -119,15 +69,15 @@ export default function SignPredictor() {
     }
   }, []);
 
-  // Phím tắt toàn trang (pha bubble, bỏ qua tương tác trong Coach / nút / liên kết / ô nhập)
   useEffect(() => {
     function handleKeyDown(e) {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target;
-      if (target instanceof HTMLElement) {
-        if (target.isContentEditable) return;
-        if (target.closest('.coach, a, button, input, textarea, select, [role="log"]')) return;
-      }
+      const isTypingTarget = target instanceof HTMLElement &&
+        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+      if (isTypingTarget) return;
+      // Đang chọn một nút: Space/Enter vẫn để bấm nút, Backspace/Esc vẫn là phím tắt
+      const onButton = target instanceof HTMLElement && target.tagName === 'BUTTON';
+      if (onButton && (e.key === ' ' || e.code === 'Space' || e.key === 'Enter')) return;
 
       if (e.key === 'Backspace') {
         e.preventDefault();
@@ -137,145 +87,77 @@ export default function SignPredictor() {
         setText(prev => prev + ' ');
       } else if (e.key === 'Escape') {
         // Huỷ ký tự đang chờ; phải đổi tư thế mới bắt đầu đếm lại
-        holdRef.current.committed = true;
-        holdRef.current.startedAt = 0;
-        holdRef.current.lastSeenAt = 0;
-        lastUiRef.current.pendingLabel = null;
-        lastUiRef.current.pendingProgress = 0;
+        committedRef.current = true;
         setPendingLabel(null);
         setPendingProgress(0);
       }
     }
-    window.addEventListener('keydown', handleKeyDown, false);
-    return () => window.removeEventListener('keydown', handleKeyDown, false);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, []);
+
+  const resetPending = useCallback(() => {
+    stableLabelRef.current = null;
+    stableCountRef.current = 0;
+    committedRef.current = false;
+    setPendingLabel(null);
+    setPendingProgress(0);
   }, []);
 
   const onResults = useCallback((results) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    drawHands(canvas, results, HAND_COLORS);
+    drawHands(canvas, results, { left: '#E9B23A', right: '#5FC2B1', lineWidth: 4, radius: 4 });
 
     const ds = datasetRef.current;
     if (!ds || ds.length === 0) return;
 
-    const features = extractFeatures(results, { preferredHand: hand });
-    const { label: lb } = knnPredict(features, ds, KNN_K, DIST_THRESHOLD, hand);
-    const now = performance.now();
-    const state = holdRef.current;
+    const { label: lb } = knnPredict(extractFeatures(results), ds);
+    setPrediction(lb);
 
     if (!lb) {
-      if (state.label && !state.committed && now - state.lastSeenAt <= GRACE_MS) {
-        const pausedProgress = Math.min((state.lastSeenAt - state.startedAt) / HOLD_MS, 0.99);
-        publishUi(null, state.label, pausedProgress);
-        return;
-      }
-      state.label = null;
-      state.startedAt = 0;
-      state.lastSeenAt = 0;
-      state.committed = false;
-      publishUi(null, null, 0);
+      resetPending();
       return;
     }
 
-    if (lb === state.label) {
-      state.lastSeenAt = now;
-    } else if (state.label && !state.committed && now - state.lastSeenAt <= GRACE_MS) {
-      const pausedProgress = Math.min((state.lastSeenAt - state.startedAt) / HOLD_MS, 0.99);
-      publishUi(lb, state.label, pausedProgress);
-      return;
+    if (lb === stableLabelRef.current) {
+      stableCountRef.current += 1;
     } else {
-      state.label = lb;
-      state.startedAt = now;
-      state.lastSeenAt = now;
-      state.committed = false;
+      stableLabelRef.current = lb;
+      stableCountRef.current = 1;
+      committedRef.current = false;
     }
 
     // Mỗi lần giữ tay chỉ gõ 1 lần; muốn gõ lặp (vd "LL") thì đổi tư thế hoặc bỏ tay ra rồi làm lại
-    const inCooldown = now < state.cooldownUntil;
-    if (inCooldown || state.committed) {
-      publishUi(lb, null, 0);
+    const inCooldown = Date.now() < cooldownUntilRef.current;
+    if (inCooldown || committedRef.current) {
+      setPendingLabel(null);
+      setPendingProgress(0);
       return;
     }
 
-    const elapsed = now - state.startedAt;
-    const rawProgress = Math.min(elapsed / HOLD_MS, 1);
+    setPendingLabel(lb);
+    setPendingProgress(Math.min(stableCountRef.current / CONFIRM_FRAMES, 1));
 
-    if (elapsed >= HOLD_MS) {
+    if (stableCountRef.current >= CONFIRM_FRAMES) {
       commitLabel(lb);
-      state.committed = true;
-      state.cooldownUntil = now + COOLDOWN_MS;
-      publishUi(lb, null, 0);
-      return;
+      committedRef.current = true;
+      cooldownUntilRef.current = Date.now() + COOLDOWN_MS;
+      setPendingLabel(null);
+      setPendingProgress(0);
     }
+  }, [commitLabel, resetPending]);
 
-    publishUi(lb, lb, rawProgress);
-  }, [commitLabel, hand, publishUi]);
-
-  const { status: camStatus, retry: retryCamera } = useHandTrackingControl({ videoRef, onResults });
-
-  function toggleSpeak() {
-    if (speaking) {
-      stop();
-      setSpeaking(false);
-      return;
-    }
+  const camStatus = useHandTracking({ videoRef, onResults });
+  function speakText() {
     if (!text.trim()) return;
-    read(text, {
-      start: () => setSpeaking(true),
-      finish: () => setSpeaking(false),
-    });
+    read(text, { start: () => setSpeaking(true), finish: () => setSpeaking(false) });
   }
 
-  async function copyText() {
-    if (!text) return;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-      }
-      setCopied(true);
-      clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard blocked in restricted context
-    }
-  }
-
-  if (loadError) {
-    return (
-      <LoadError
-        message={errText(t, loadError)}
-        onRetry={() => { setLoadError(null); setRetryCount(n => n + 1); }}
-      />
-    );
-  }
+  if (loadError) return <LoadError message={errText(t, loadError)} />;
 
   const shown = prediction ?? '';
   const typedName = typed === 'space' ? t('predictor.srSpace') : typed === 'delete' ? t('predictor.srDelete') : typed;
-  const progressPct = Math.round(pendingProgress * 100);
-
-  const handChip = (
-    <button
-      type="button"
-      className="wb-hud-pill"
-      onClick={toggleHand}
-      aria-pressed={isLeft}
-      aria-label={`${t('nav.handToggle')}: ${t(isLeft ? 'nav.handLeft' : 'nav.handRight')}`}
-      title={t('practice.handedness', { hand: t(isLeft ? 'nav.handLeft' : 'nav.handRight') })}
-    >
-      <Hand size={14} aria-hidden="true" />
-      <span>{isLeft ? 'L' : 'R'}</span>
-    </button>
-  );
 
   return (
     <div className="page pd-page" ref={scope}>
@@ -286,14 +168,7 @@ export default function SignPredictor() {
       </div>
 
       <div className="wb">
-        <CameraTray
-          videoRef={videoRef}
-          ref={canvasRef}
-          loading={!dataset}
-          status={camStatus}
-          onRetry={retryCamera}
-          topRight={handChip}
-        >
+        <CameraTray videoRef={videoRef} ref={canvasRef} loading={!dataset} status={camStatus}>
           <Readouts items={[
             { label: t('cam.sees'), value: prediction ?? t('cam.none') },
           ]} />
@@ -323,19 +198,9 @@ export default function SignPredictor() {
                     {prediction ? shown : <Hand size={96} strokeWidth={1.5} aria-hidden="true" />}
                   </div>
                   <p className="pd-pending">
-                    {pendingLabel ? t('predictor.locking', { l: pendingLabel }) : prediction ? '\u00A0' : t('predictor.noHand')}
+                    {pendingLabel ? t('predictor.locking', { l: pendingLabel }) : prediction ? ' ' : t('predictor.noHand')}
                   </p>
-                  <div
-                    className="lockbar"
-                    role="progressbar"
-                    aria-label={t('learn.hold')}
-                    aria-valuenow={progressPct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    style={{ '--p': pendingProgress }}
-                  >
-                    <i />
-                  </div>
+                  <div className="lockbar" style={{ '--p': pendingProgress }}><i /></div>
                 </div>
               }
               back={
@@ -354,50 +219,12 @@ export default function SignPredictor() {
               {text ? <>{text}<span className="pd-caret" aria-hidden="true" /></> : <span className="pd-ph">{t('predictor.placeholder')}</span>}
             </p>
             <div className="pd-actions">
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setText(prev => prev + ' ')}
-              >
-                <Space size={16} aria-hidden="true" /> {t('predictor.spaceBtn')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setText(prev => prev.slice(0, -1))}
-                disabled={!text}
-              >
-                <Delete size={16} aria-hidden="true" /> {t('predictor.backspaceBtn')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={copyText}
-                disabled={!text}
-              >
-                {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-                {' '}
-                {t(copied ? 'predictor.copied' : 'predictor.copy')}
-              </button>
               {canSpeak && (
-                <button
-                  type="button"
-                  className={`btn btn-sm ${speaking ? 'btn-sun' : ''}`}
-                  onClick={toggleSpeak}
-                  disabled={!speaking && !text.trim()}
-                  aria-pressed={speaking}
-                >
-                  {speaking ? <Square size={15} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
-                  {' '}
-                  {t(speaking ? 'predictor.stopSpeak' : 'predictor.speak')}
+                <button className="btn btn-sm" onClick={speakText} disabled={!text.trim()} aria-pressed={speaking}>
+                  <Volume2 size={16} aria-hidden="true" /> {t(speaking ? 'predictor.speaking' : 'predictor.speak')}
                 </button>
               )}
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setText('')}
-                disabled={!text}
-              >
+              <button className="btn btn-ghost btn-sm" onClick={() => setText('')} disabled={!text}>
                 <Trash2 size={16} aria-hidden="true" /> {t('predictor.clear')}
               </button>
             </div>

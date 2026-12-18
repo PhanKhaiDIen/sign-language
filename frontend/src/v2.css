@@ -1,220 +1,50 @@
-/* Gamification Goals, Toasts, Achievements & Leaderboard */
-.v2-goal {
-  max-width: 44rem;
-}
-.v2-goal-head {
-  margin-bottom: 20px;
-}
-.v2-goal-head h1 {
-  font-size: clamp(28px, 3.6vw, 40px);
-  margin-top: 6px;
-}
-.v2-goal-form {
-  padding: clamp(20px, 4vw, 32px);
-}
-.v2-goal-form fieldset {
-  min-width: 0;
-  padding: 0;
-  margin: 0 0 20px;
-  border: 0;
-  display: grid;
-  gap: 12px;
-}
-.v2-goal-form legend {
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 14px;
-  color: var(--ink);
-}
-.v2-goal-option {
+.v2-goal { max-width: 42rem; }
+.v2-goal-form { padding: clamp(1rem, 4vw, 2rem); }
+.v2-goal-form fieldset { min-width: 0; padding: 0; margin: 0 0 1rem; border: 0; }
+.v2-goal-form legend { margin-bottom: .75rem; }
+.v2-goal-form label {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 64px;
-  padding: 14px 18px;
-  border: 1.5px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper-2);
+  gap: .65rem;
+  min-height: 44px;
+  padding: .65rem;
+  margin-bottom: .5rem;
+  border: 1px solid var(--ed-hair);
+  border-radius: 14px;
   cursor: pointer;
-  transition: border-color .2s var(--ease-out), background-color .2s, transform .18s var(--ease-out);
 }
-.v2-goal-option:hover {
-  border-color: var(--line-strong);
-  transform: translateY(-1px);
-}
-.v2-goal-option:has(:checked) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.v2-goal-option input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
-  flex: none;
-}
-.v2-goal-copy {
-  display: grid;
-  gap: 2px;
-}
-.v2-goal-copy span {
-  font-weight: 700;
-  font-size: 16px;
-  color: var(--ink);
-}
-.v2-goal-copy small {
-  font-size: 13px;
-  color: var(--ink-2);
-}
-.v2-goal-xp {
-  margin-inline-start: auto;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--accent);
-  font-weight: 800;
-  font-size: 14px;
-  box-shadow: 0 0 0 1px var(--line);
-  white-space: nowrap;
-}
-.v2-goal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
-}
-
-/* Toast positioned cleanly above Coach on bottom-left/top-right so it never collides */
+.v2-goal-form label:has(:checked) { border-color: var(--ed-gold); }
+.v2-goal-form input { accent-color: var(--ed-gold); }
+.v2-goal-form strong { margin-inline-start: auto; white-space: nowrap; }
 .v2-toast {
   position: fixed;
-  top: 76px;
-  right: max(16px, env(safe-area-inset-right));
-  z-index: 95;
-  max-width: min(360px, calc(100vw - 32px));
+  inset: auto 1rem 5rem auto;
+  z-index: 105;
+  max-width: calc(100vw - 2rem);
   pointer-events: none;
 }
-.v2-toast-body {
-  padding: 14px 18px;
-  border: 1.5px solid var(--accent);
-  box-shadow: var(--sh-3);
-  background: var(--paper);
-}
-.v2-toast-body p {
-  margin: 4px 0;
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--ink);
-}
-
-/* Badges grid */
+.v2-toast-body { padding: .75rem 1rem; border: 1px solid var(--ed-gold); }
+.v2-toast-body p { margin: .25rem 0; }
 .v2-badges {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-  gap: 10px;
-  margin: 16px 0 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .65rem;
+  margin: 1rem 0 0;
   padding: 0;
 }
 .v2-badges li {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper-2);
-  color: var(--ink-2);
-  transition: transform .2s var(--ease-out), border-color .2s;
-}
-.v2-badges li strong {
-  font-size: 14px;
-  line-height: 1.3;
-  color: var(--ink);
-}
-.v2-badges li span {
-  font-size: 12px;
-  font-weight: 600;
-}
-.v2-badges .is-earned {
-  background: linear-gradient(150deg, var(--accent-soft), var(--paper));
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-  color: var(--ok-text);
-}
-.v2-badges .is-earned svg {
-  color: var(--gold);
-}
-
-/* Leaderboard */
-.v2-week-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-2);
-  margin-top: 4px;
-}
-.v2-ranking {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
   display: grid;
-  gap: 8px;
-}
-.v2-ranking li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: .35rem;
+  padding: .75rem;
+  border: 1px solid var(--ed-hair);
   border-radius: 14px;
-  background: var(--paper-2);
-  border: 1px solid var(--line);
+  color: var(--ed-mute);
 }
-.v2-rank-num {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 800;
-  background: var(--paper);
-  color: var(--ink-2);
-  box-shadow: 0 0 0 1px var(--line);
-  flex: none;
-}
-.v2-ranking li.rank-1 {
-  background: linear-gradient(90deg, var(--gold-soft), var(--paper-2));
-  border-color: color-mix(in srgb, var(--gold) 50%, var(--line));
-}
-.v2-ranking li.rank-1 .v2-rank-num {
-  background: var(--gold);
-  color: #141518;
-  box-shadow: none;
-}
-.v2-ranking li.rank-2 .v2-rank-num {
-  background: #94A3B8;
-  color: #0F172A;
-  box-shadow: none;
-}
-.v2-ranking li.rank-3 .v2-rank-num {
-  background: #C27B48;
-  color: #FFFFFF;
-  box-shadow: none;
-}
-.v2-rank-row {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.v2-rank-row span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-weight: 600;
-  color: var(--ink);
-}
-.v2-rank-row strong {
-  flex: none;
-  color: var(--accent);
-  font-weight: 800;
-  font-size: 14px;
-}
+.v2-badges .is-earned { color: var(--ed-gold-hi); border-color: var(--ed-gold); }
+.v2-ranking { padding-inline-start: 1.75rem; }
+.v2-ranking li { padding: .5rem .25rem; border-bottom: 1px solid var(--ed-hair); }
+.v2-ranking li div { display: flex; justify-content: space-between; gap: .5rem; }
+.v2-ranking span { min-width: 0; overflow-wrap: anywhere; }
+.v2-ranking strong { flex: none; color: var(--ed-gold-hi); }
+.coach-scroll > .btn { margin-top: .75rem; }

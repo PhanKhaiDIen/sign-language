@@ -1,23 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <!-- Chế độ Sáng/Tối đã chọn: áp trước khi vẽ trang để không nháy màu -->
+    <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#FAF9F6" />
-    <!-- Chế độ Sáng/Tối đã chọn: áp trước khi vẽ trang để không nháy màu -->
-    <script>
-      try {
-        var saved = localStorage.getItem('theme');
-        var dark = saved === 'dark' || (saved !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.dataset.theme = 'dark';
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', dark ? '#0C0D10' : '#FAF9F6');
-      } catch {}
-    </script>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>FingSpell — Practice the ASL fingerspelling alphabet</title>
     <meta name="description" content="Recognize the ASL fingerspelling alphabet through your webcam, right in the browser." />
+    <meta name="theme-color" content="#0B0907" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="FingSpell — Practice the ASL fingerspelling alphabet" />
     <meta property="og:description" content="Recognize the ASL fingerspelling alphabet through your webcam, right in the browser." />
