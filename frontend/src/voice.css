@@ -1,123 +1,53 @@
-/* Voice & Practice Preferences + High-Contrast Camera Idle Banner */
 .voice-settings {
-  padding: 20px 24px;
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 1.25rem;
   min-inline-size: 0;
   border: 0;
-}
-.voice-settings legend {
-  font-weight: 700;
-  font-size: 17px;
-  color: var(--ink);
-  margin-bottom: 14px;
-  padding: 0;
-}
-.voice-controls {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 14px 28px;
-}
-.voice-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-  cursor: pointer;
-}
-.voice-control input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-.voice-control input[type="range"] {
-  accent-color: var(--accent);
-  width: 120px;
-  cursor: pointer;
-}
-.voice-hand-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.voice-hand-pills {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--paper-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.voice-hand-pills button {
-  border: 0;
-  background: transparent;
-  color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 600;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 7px;
-  cursor: pointer;
-  transition: background-color .15s, color .15s;
-}
-.voice-hand-pills button.is-on {
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
 }
 
-/* Non-overlapping Daily Voice Reminder Banner (rendered in normal document flow below Navbar) */
-.voice-reminder {
-  background: var(--paper);
-  color: var(--ink);
-  border-bottom: 1px solid var(--line);
-  padding: 10px var(--page-x);
+/* float: legend thành dòng tiêu đề bình thường trong thẻ, không cắt ngang viền */
+.voice-settings legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
-.voice-reminder-inner {
-  max-width: var(--max);
-  margin: 0 auto;
+
+.voice-settings label,
+.voice-reminder {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 16px;
+  gap: 0.5rem;
 }
+
+.voice-reminder {
+  justify-content: center;
+  background: var(--ed-night-2);
+  color: var(--ink);
+  padding: 0.5rem 1rem;
+}
+
 .voice-reminder p {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.voice-reminder svg {
-  color: var(--accent);
-  flex: none;
 }
 
 .coach-read {
-  margin-top: 8px;
+  margin-top: 0.5rem;
 }
 
-/* Camera Idle Nudge — ALWAYS dark translucent glass with white text (14.5:1 contrast in Light & Dark!) */
 .voice-idle {
+  position: absolute;
+  top: 3.5rem;
+  inset-inline: 0.75rem;
   margin: 0;
-  padding: 8px 14px;
-  background: rgba(15, 17, 22, 0.88);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #F5F5F7;
-  border-radius: 12px;
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-align: center;
-  max-width: 100%;
-  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .6);
+  padding: 0.5rem 0.75rem;
+  background: var(--ed-night-2);
+  color: var(--ink);
+  border-radius: 0.5rem;
 }
