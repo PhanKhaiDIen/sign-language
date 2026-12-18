@@ -9,9 +9,9 @@ const HAND_LENGTH = POINTS_PER_HAND * 3;      // 63
 export const FEATURE_LENGTH = HAND_LENGTH * 2; // 126 — khớp với backend
 
 export const KNN_K = 4;
-// Ngưỡng trên đặc trưng đẳng hướng đã chuẩn hoá (đơn vị: cỡ bàn tay), hiệu chỉnh từ
-// LOO trên bộ mẫu sạch 1302 mẫu (p97 = 0.70, p99 = 1.18, LOO = 98.85%, lọc OOD > 94%).
-export const DIST_THRESHOLD = 1.6;
+// Ngưỡng trên đặc trưng đẳng hướng chuẩn hoá Procrustes RMS (chống co ngắn lòng bàn tay ở chữ cúi P, Q),
+// hiệu chỉnh từ LOO trên bộ mẫu sạch 1298 mẫu (p95 = 0.44, p99 = 0.68, LOO = 99.54%, P = 100%, lọc OOD ~95%).
+export const DIST_THRESHOLD = 1.25;
 // Bộ mẫu được nhân thêm bản xoay để chịu cổ tay nghiêng; không xoay tới mức H/U, K/P, G/Q lẫn nhau
 export const AUG_ANGLES = [-20, -10, 10, 20];
 
@@ -149,12 +149,19 @@ export function extractFeatures(results, options = {}) {
 }
 
 // Một tay (63 số) → 42 số đẳng hướng: bỏ z (nhiễu), nhân x với tỉ lệ 16/9 để về đơn vị vuông,
-// chia cho cỡ bàn tay (cổ tay → gốc ngón giữa) để tay gần/xa như nhau, và lật tay trái về tay phải.
+// chia cho bán kính RMS của cả 21 điểm mốc (chuẩn hoá Procrustes) để không bị phình to khi lòng bàn tay
+// cúi về phía camera như chữ P và Q, và lật tay trái về tay phải.
 function normHand(h, mirror) {
     if (!h.some(v => v !== 0)) return new Array(42).fill(0);
     const sx = REF_LONG_OVER_SHORT;
-    const size = Math.hypot(h[27] * sx, h[28]) || 1;   // landmark 9 = gốc ngón giữa
     const sign = mirror ? -sx : sx;
+    let sumSq = 0;
+    for (let k = 0; k < POINTS_PER_HAND; k++) {
+        const x = h[3 * k] * sign;
+        const y = h[3 * k + 1];
+        sumSq += x * x + y * y;
+    }
+    const size = Math.sqrt(sumSq / POINTS_PER_HAND) || 1;
     const out = [];
     for (let k = 0; k < POINTS_PER_HAND; k++) {
         out.push((h[3 * k] * sign) / size, h[3 * k + 1] / size);
