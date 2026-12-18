@@ -36,12 +36,11 @@ test('UTF-8 base64url JWT helpers handle Vietnamese names and reject missing exp
   assert.equal(isJwtExpired(expiredToken), true);
 });
 
-test('alphabet_complete unlocks at 24 static letters and ignores J/Z', () => {
+test('alphabet_complete unlocks when all 26 letters including J and Z are signed', () => {
   const progress = emptyProgress();
   const now = '2026-12-09T00:00:00Z';
-  const almost = [...STATIC_LETTERS.slice(0, 23), 'J', 'Z'];
-  assert.deepEqual(awardAchievements(progress, almost, now, { correctSign: true }), ['first_sign']);
-  assert.deepEqual(awardAchievements(progress, STATIC_LETTERS, now, { correctSign: true }), ['alphabet_complete']);
+  assert.deepEqual(awardAchievements(progress, STATIC_LETTERS, now, { correctSign: true }), ['first_sign']);
+  assert.deepEqual(awardAchievements(progress, [...STATIC_LETTERS, 'J', 'Z'], now, { correctSign: true }), ['alphabet_complete']);
 });
 
 test('mockCoachReply answers single-letter questions using STRINGS hints without false positives', () => {

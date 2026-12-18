@@ -8,6 +8,12 @@ import AuthLayout from '../components/AuthLayout';
 import RevealLink from '../components/RevealLink';
 import { centerOf, revealNavigate } from '../motion/motion';
 
+function safeNext(from) {
+  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//') || from.startsWith('/\\')) return null;
+  if (from === '/login' || from === '/register') return null;
+  return from;
+}
+
 export default function LoginPage() {
   const location = useLocation();
   const [email, setEmail] = useState(() => location.state?.registeredEmail ?? '');
@@ -17,8 +23,11 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { user, login } = useAuth();
   const { t } = useI18n();
-  // Người vừa đăng ký (state từ RegisterPage) đi tới chọn mục tiêu ngày; Navigate này cũng chạy ngay sau khi login() nên phải cùng đích.
-  if (user) return <Navigate to={location.state?.registered ? '/goal' : '/practice'} replace />;
+  const returnTo = safeNext(location.state?.from) || '/practice';
+  const registeredMatch = Boolean(location.state?.registered)
+    && (!user?.email || location.state?.registeredEmail?.trim().toLowerCase() === user.email.trim().toLowerCase());
+  // Người vừa đăng ký đi tới chọn mục tiêu ngày; người dùng cũ quay lại đúng trang định mở.
+  if (user) return <Navigate to={registeredMatch ? '/goal' : returnTo} replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -31,7 +40,7 @@ export default function LoginPage() {
       revealNavigate((to, options) => {
         login(data.user, data.token);
         navigate(to, options);
-      }, newLearner ? '/goal' : '/practice', { replace: true }, at);
+      }, newLearner ? '/goal' : returnTo, { replace: true }, at);
     } catch (err) {
       setError(errText(t, err, 'login'));
     } finally {

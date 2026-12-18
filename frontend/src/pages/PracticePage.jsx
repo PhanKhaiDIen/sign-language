@@ -1,24 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, RotateCcw, Shuffle, SkipForward, XCircle } from 'lucide-react';
-import { useHandTracking } from '../hooks/useHandTracking';
+import { CheckCircle2, HelpCircle, RotateCcw, Shuffle, SkipForward, XCircle } from 'lucide-react';
+import { useHandTrackingControl } from '../hooks/useHandTracking';
 import { useIdleNudge } from '../hooks/useIdleNudge';
 import { fetchTrainingSamples, savePracticeResult } from '../services/api';
 import { useGamification } from '../context/GamificationContext';
 import { useAuth } from '../context/AuthContext';
+import { useHandPreference } from '../context/HandPreferenceContext';
 import { errText, useI18n } from '../i18n/I18nContext';
 import { useFingerCoach } from '../hooks/useFingerCoach';
-import { drawHands, extractFeatures, knnPredict, LETTERS } from '../utils/handFeatures';
+import { DIST_THRESHOLD, drawHands, extractFeatures, KNN_K, knnPredict, LETTERS } from '../utils/handFeatures';
+import { createMotionTracker, drawMotionTrail } from '../utils/motionRecognizer';
 import { edgeClass, MOTION_LETTERS } from '../utils/letters';
 import { gsap, reducedMotion, useDeal, useTilt } from '../motion/motion';
 import { CameraTray, FlipCard, Readouts, FingerHint } from '../components/Workbench';
 import HandShape from '../components/HandShape';
 import './PracticePage.css';
 
-const CONFIRM_FRAMES = 28;   // ~1 giây ở 30fps
+const HOLD_MS = 950;         // giữ tay ~1 giây (theo thời gian thực, độc lập FPS)
+const GRACE_MS = 180;        // chịu rớt khung hình ngắn
 const RESULT_MS = 900;       // thời gian thẻ lật hiện kết quả đúng
 const WRONG_MS = 2200;       // kết quả sai đứng lâu hơn để kịp so tay với hình
 const STAMP_MS = 320;        // khoảnh khắc đóng dấu trước khi thẻ lật
+const HAND_COLORS = { left: '#E9B23A', right: '#5FC2B1', lineWidth: 4, radius: 4 };
 
 function getRandomLetter(letters, currentLetter) {
   if (letters.length <= 1) return letters[0] || 'A';
@@ -47,7 +51,10 @@ export default function PracticePage() {
   }, [retry]);
 
   const labels = new Set(data?.map(sample => sample.label));
-  const practiceLetters = LETTERS.filter(letter => labels.has(letter) && !MOTION_LETTERS.includes(letter));
+  // Cả 24 chữ tĩnh (từ dataset) và 2 chữ chuyển động J, Z (nhận diện quỹ đạo) đều luyện được
+  const practiceLetters = data?.length
+    ? LETTERS.filter(letter => labels.has(letter) || MOTION_LETTERS.includes(letter))
+    : [];
   if (practiceLetters.length) {
     const target = practiceLetters.includes(initialLetter) ? initialLetter : practiceLetters[0];
     return <PracticeSession key={initialLetter} initialLetter={target} dataset={data} practiceLetters={practiceLetters} />;
@@ -64,6 +71,7 @@ export default function PracticePage() {
 function PracticeSession({ initialLetter, dataset, practiceLetters }) {
   const { token } = useAuth();
   const { applyResult } = useGamification();
+  const { hand } = useHandPreference();
   const { t } = useI18n();
   const scope = useRef(null);
   const cardRef = useRef(null);
@@ -73,8 +81,10 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const targetRef = useRef(initialLetter);
-  const stableLabelRef = useRef(null);
-  const stableCountRef = useRef(0);
+  const handRef = useRef(hand);
+  useEffect(() => { handRef.current = hand; }, [hand]);
+  const holdRef = useRef({ label: null, startedAt: 0, lastSeenAt: 0 });
+  const motionRef = useRef(null);
   const lockedRef = useRef(false);        // đang hiện kết quả, tạm dừng nhận diện
   const blockedLabelRef = useRef(null);   // nhãn vừa chấm, phải đổi tư thế mới chấm lại
   const distanceRef = useRef(null);
@@ -90,13 +100,13 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
   const [feedback, setFeedback] = useState('ready');
   const [lastSeen, setLastSeen] = useState(null);
   const [saveStatus, setSaveStatus] = useState('');
+  const [showTip, setShowTip] = useState(false);
   const [stats, setStats] = useState({ correct: 0, attempts: 0, streak: 0 });
   const [byLetter, setByLetter] = useState({});
 
   useDeal(scope);
   useTilt(tiltRef, { max: 8, glare: false });
 
-  // Dừng mọi tween của thẻ/chồng thẻ khi rời trang
   useEffect(() => {
     const els = [cardRef.current, okPileRef.current, badPileRef.current];
     return () => {
@@ -109,13 +119,12 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
   useEffect(() => () => { clearTimeout(timerRef.current); clearTimeout(stampTimerRef.current); }, []);
 
   const resetLockState = useCallback(() => {
-    stableLabelRef.current = null;
-    stableCountRef.current = 0;
+    holdRef.current = { label: null, startedAt: 0, lastSeenAt: 0 };
+    motionRef.current?.reset();
     lockedRef.current = false;
     setProgress(0);
   }, []);
 
-  // Thẻ mới được chia ra từ sâu trục Z
   const dealIn = useCallback(() => {
     const card = cardRef.current;
     if (!card) return;
@@ -124,7 +133,6 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
       gsap.set(card, { clearProps: 'transform,opacity' });
       return;
     }
-    // Thẻ mới không được "lật ngược" khi mặt kết quả bị gỡ: tắt transition một nhịp
     const inner = card.querySelector('.flip-inner');
     if (inner) {
       inner.style.transition = 'none';
@@ -166,7 +174,6 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
     changeTarget(targetRef.current);
   }
 
-  // Thẻ bay vào chồng Đúng/Sai
   const tossToPile = useCallback((isCorrect, done) => {
     const card = cardRef.current;
     const pile = (isCorrect ? okPileRef : badPileRef).current;
@@ -224,54 +231,91 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
     if (isCorrect) {
       timerRef.current = setTimeout(() => tossToPile(true, nextTarget), RESULT_MS);
     } else {
-      // Sai: giữ nguyên chữ cần làm, chỉ lật thẻ lại, không ném vào chồng / chia lại
       timerRef.current = setTimeout(() => { setFeedback('ready'); resetLockState(); }, WRONG_MS);
     }
   }, [applyResult, nextTarget, resetLockState, token, t, tossToPile]);
 
   const { message, observeHand } = useIdleNudge();
-  const finger = useFingerCoach();
+  const finger = useFingerCoach(hand);
   const { run: coachRun, clear: coachClear } = finger;
   const onResults = useCallback((results) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     observeHand(results);
-    drawHands(canvas, results, { left: '#E9B23A', right: '#5FC2B1', lineWidth: 4, radius: 4 });
+    drawHands(canvas, results, HAND_COLORS);
 
     if (lockedRef.current) { coachClear(); return; }
 
-    const features = extractFeatures(results);
-    const { label, distance: dist } = knnPredict(features, dataset);
-    coachRun(canvas, results, features, { target: targetRef.current, label, dataset });
+    const now = performance.now();
+    const preferredHand = handRef.current;
+    const curTarget = targetRef.current;
+    const isMotionTarget = MOTION_LETTERS.includes(curTarget);
+
+    if (!motionRef.current) motionRef.current = createMotionTracker();
+    const motion = motionRef.current.update(results, {
+      preferredHand,
+      target: isMotionTarget ? curTarget : null,
+      now,
+    });
+    if (motion.trail.length >= 2) drawMotionTrail(canvas, motion.trail, '#2DD4BF');
+
+    if (isMotionTarget) {
+      coachClear();
+      setPrediction(motion.label ?? motion.activeLetter);
+      setProgress(motion.progress);
+      if (motion.label) {
+        distanceRef.current = Number.isFinite(motion.distance) ? motion.distance : 0;
+        commitAttempt(motion.label);
+      }
+      return;
+    }
+
+    if (motion.label) {
+      distanceRef.current = Number.isFinite(motion.distance) ? motion.distance : 0;
+      setPrediction(motion.label);
+      setProgress(1);
+      commitAttempt(motion.label);
+      return;
+    }
+
+    const features = extractFeatures(results, { preferredHand });
+    const { label, distance: dist } = knnPredict(features, dataset, KNN_K, DIST_THRESHOLD, preferredHand);
+    coachRun(canvas, results, features, { target: curTarget, label, dataset });
     distanceRef.current = dist;
     setPrediction(label);
 
-    // Nhãn điều khiển (space/delete/idle) không tính là một lượt luyện
-    const scorable = label && LETTERS.includes(label) && !MOTION_LETTERS.includes(label);
+    const scorable = label && LETTERS.includes(label);
     if (!scorable || label !== blockedLabelRef.current) blockedLabelRef.current = null;
+
+    const h = holdRef.current;
     if (!scorable || label === blockedLabelRef.current) {
-      stableLabelRef.current = null;
-      stableCountRef.current = 0;
+      if (h.label && now - h.lastSeenAt <= GRACE_MS) return;
+      holdRef.current = { label: null, startedAt: 0, lastSeenAt: 0 };
       setProgress(0);
       return;
     }
 
-    if (label === stableLabelRef.current) {
-      stableCountRef.current += 1;
+    if (label === h.label) {
+      h.lastSeenAt = now;
     } else {
-      stableLabelRef.current = label;
-      stableCountRef.current = 1;
+      h.label = label;
+      h.startedAt = now;
+      h.lastSeenAt = now;
     }
-    setProgress(Math.min(stableCountRef.current / CONFIRM_FRAMES, 1));
-    if (stableCountRef.current >= CONFIRM_FRAMES) commitAttempt(label);
+    const elapsed = now - h.startedAt;
+    setProgress(Math.min(elapsed / HOLD_MS, 1));
+    if (elapsed >= HOLD_MS) commitAttempt(label);
   }, [coachClear, coachRun, commitAttempt, dataset, observeHand]);
 
-  const camStatus = useHandTracking({ videoRef, onResults });
+  const { status: camStatus, retry: retryCam } = useHandTrackingControl({ videoRef, onResults });
 
   const accuracy = stats.attempts > 0 ? Math.round((stats.correct / stats.attempts) * 100) : 0;
   const index = practiceLetters.indexOf(target) + 1;
   const isCorrect = feedback === 'correct';
   const missing = LETTERS.filter(l => !practiceLetters.includes(l));
+  const holdInstruction = target === 'J' ? t('practice.holdMotionJ')
+    : target === 'Z' ? t('practice.holdMotionZ')
+    : t('practice.hold');
 
   return (
     <div className="page pr-page" ref={scope}>
@@ -286,7 +330,7 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
       </div>
 
       <div className="wb">
-        <CameraTray videoRef={videoRef} ref={canvasRef} status={camStatus}>
+        <CameraTray videoRef={videoRef} ref={canvasRef} status={camStatus} onRetry={retryCam}>
           <Readouts items={[
             { label: t('cam.sees'), value: prediction ?? t('cam.none') },
           ]} />
@@ -308,7 +352,6 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
                     <span className="label">{t('practice.of', { i: index, n: practiceLetters.length })}</span>
                   </div>
                   <div className={`pr-letter ${prediction === target ? 'is-match' : ''}`}>
-                    {/* Chữ là khuôn rỗng, mực dâng theo tiến độ khoá; lúc khoá thì đóng dấu */}
                     <span className="pr-ink" style={{ '--p': feedback === 'ready' ? progress : 1 }}>
                       <span className="pr-ink-outline">{target}</span>
                       <span className="pr-ink-fill" aria-hidden="true">{target}</span>
@@ -321,7 +364,7 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
                     </span>
                     <HandShape letter={target} className="pr-hand" />
                   </div>
-                  <p className="pr-hold">{t('practice.hold')}</p>
+                  <p className="pr-hold">{holdInstruction}</p>
                 </div>
               }
               back={
@@ -352,10 +395,19 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
           </div>
 
           <div className="pr-controls" data-deal>
-            <button className="btn btn-sun" onClick={sequentialTarget}><SkipForward size={18} aria-hidden="true" /> {t('practice.next')}</button>
-            <button className="btn" onClick={nextTarget}><Shuffle size={18} aria-hidden="true" /> {t('practice.shuffle')}</button>
-            <button className="btn btn-ghost" onClick={resetPractice}><RotateCcw size={18} aria-hidden="true" /> {t('practice.reset')}</button>
+            <button type="button" className="btn btn-sun" onClick={sequentialTarget}><SkipForward size={18} aria-hidden="true" /> {t('practice.next')}</button>
+            <button type="button" className="btn" onClick={nextTarget}><Shuffle size={18} aria-hidden="true" /> {t('practice.shuffle')}</button>
+            <button type="button" className="btn btn-ghost" onClick={resetPractice}><RotateCcw size={18} aria-hidden="true" /> {t('practice.reset')}</button>
           </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setShowTip(s => !s)}
+            aria-expanded={showTip}
+          >
+            <HelpCircle size={16} aria-hidden="true" /> {t(showTip ? 'practice.hideTip' : 'practice.showTip')}
+          </button>
+          {showTip && <p className="pr-save" role="note">{t(`voice.hints.${target}`)}</p>}
           <p className="pr-save" role="status">{saveStatus}</p>
         </div>
 
@@ -369,6 +421,7 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
               return (
                 <button
                   key={l}
+                  type="button"
                   className={`tile pr-tile ${edgeClass(l)} ${l === target ? 'is-current' : ''} ${weak ? 'is-weak' : ''}`}
                   disabled={!has}
                   title={!has ? t('practice.noSamples') : weak ? t('practice.weak') : undefined}
@@ -382,7 +435,7 @@ function PracticeSession({ initialLetter, dataset, practiceLetters }) {
             })}
           </div>
           {missing.length > 0 && (
-            <p className="pr-strip-note" id="pr-missing">{t('practice.missing', { l: missing.join(', ') })}</p>
+            <p className="pr-strip-note" id="pr-missing">{t('practice.missingSingle', { l: missing.join(', ') })}</p>
           )}
         </section>
       </div>

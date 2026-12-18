@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { GamificationProvider } from './context/GamificationContext';
+import { HandPreferenceProvider } from './context/HandPreferenceContext';
 import { VoiceProvider } from './context/VoiceContext';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { useSmoothScroll } from './motion/motion';
@@ -86,9 +87,11 @@ export default function App() {
   return (
     <AuthProvider>
       <I18nProvider>
-        <BrowserRouter>
-          <GamificationProvider><VoiceProvider><Shell /></VoiceProvider></GamificationProvider>
-        </BrowserRouter>
+        <HandPreferenceProvider>
+          <BrowserRouter>
+            <GamificationProvider><VoiceProvider><Shell /></VoiceProvider></GamificationProvider>
+          </BrowserRouter>
+        </HandPreferenceProvider>
       </I18nProvider>
     </AuthProvider>
   );

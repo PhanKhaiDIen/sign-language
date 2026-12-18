@@ -55,9 +55,9 @@ export default function ProgressPage() {
   const byLabel = stats?.byLabel || [];
   const learned = LETTERS.filter(letter => {
     const row = byLetter[letter];
-    return !MOTION_LETTERS.includes(letter) && row && bucket(row.accuracy, row.attempts) === 'good';
+    return row && bucket(row.accuracy, row.attempts) === 'good';
   }).length;
-  const weakest = byLabel.filter(r => LETTERS.includes(r.targetLabel) && !MOTION_LETTERS.includes(r.targetLabel)
+  const weakest = byLabel.filter(r => LETTERS.includes(r.targetLabel)
     && r.attempts > 0 && bucket(r.accuracy, r.attempts) !== 'good').slice(0, 6);
   const recent = stats?.recent || [];
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
@@ -89,7 +89,7 @@ export default function ProgressPage() {
           [t('progress.attempts'), summary.attempts],
           [t('progress.correct'), summary.correct],
           [t('progress.accuracy'), `${summary.accuracy}%`],
-          [t('progress.learned'), `${learned}/${LETTERS.length - MOTION_LETTERS.length}`],
+          [t('progress.learned'), `${learned}/${LETTERS.length}`],
         ].map(([label, value]) => (
           <div key={label} className="pg-stat">
             <span className="label">{label}</span>

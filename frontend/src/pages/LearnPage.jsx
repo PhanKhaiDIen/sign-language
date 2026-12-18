@@ -5,7 +5,6 @@ import { useGamification } from '../context/GamificationContext';
 import { useI18n } from '../i18n/I18nContext';
 import { curriculum, lessons } from '../utils/curriculum';
 import { LETTERS } from '../utils/handFeatures';
-import { STATIC_LETTERS } from '../utils/gamification';
 import HandShape from '../components/HandShape';
 import './LearnPage.css';
 
@@ -63,7 +62,7 @@ function LearnSide({ summary, completed, currentLesson }) {
       <section className="learn-card learn-abc-card">
         <div className="learn-card-head">
           <p className="eyebrow">{t('learn.lettersLearned')}</p>
-          <span className="learn-card-sub">{learned.size}/{STATIC_LETTERS.length}</span>
+          <span className="learn-card-sub">{learned.size}/{LETTERS.length}</span>
         </div>
         <ul className="learn-abc">
           {LETTERS.map(l => <li key={l} className={learned.has(l) ? 'is-on' : ''}>{l}</li>)}

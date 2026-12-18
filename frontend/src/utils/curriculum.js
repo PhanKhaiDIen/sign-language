@@ -3,14 +3,14 @@ import { MOTION_LETTERS } from './letters.js';
 
 const units = [
   ['ABCDE', ['BAD', 'DAD', 'CAB', 'BED']],
-  ['FGHIJ', ['FIG', 'HIDE', 'CHIEF', 'BIG']],
+  ['FGHIJ', ['FIG', 'JIG', 'JADE', 'CHIEF']],
   ['KLMNO', ['MILK', 'LION', 'MOON', 'KIND']],
   ['PQRST', ['STAR', 'SPORT', 'QUEST', 'PART']],
-  ['UVWXYZ', ['WAVE', 'YARD', 'WAX', 'VOW']],
+  ['UVWXYZ', ['WAVE', 'ZOO', 'QUIZ', 'WAX']],
 ];
 
 export const curriculum = units.map(([range, words]) => {
-  const letters = [...range].filter(letter => !MOTION_LETTERS.includes(letter));
+  const letters = [...range];
   const id = `${range[0].toLowerCase()}-${range.at(-1).toLowerCase()}`;
   return {
     id,
@@ -47,7 +47,7 @@ export function reviewLetters(available, stats, completed = {}, now = Date.now()
     const letters = lesson.letters ?? [...new Set(lesson.words.join(''))];
     if (date) letters.forEach(letter => record(letter, date));
   }
-  return LETTERS.filter(letter => available.has(letter) && !MOTION_LETTERS.includes(letter))
+  return LETTERS.filter(letter => available.has(letter))
     .map(letter => {
       const weakness = 100 - (accuracy.get(letter) ?? 100);
       const days = (now - (lastSeen.get(letter) ?? 0)) / 86_400_000;
@@ -60,6 +60,10 @@ export function reviewLetters(available, stats, completed = {}, now = Date.now()
 
 export function lessonQuestions(lesson, dataset, stats, completed) {
   const available = new Set(dataset.map(sample => sample.label));
+  // J và Z được nhận diện trực tiếp bằng quỹ đạo ngón tay (motionRecognizer) nên luôn sẵn sàng khi có dataset
+  if (dataset.length > 0) {
+    for (const letter of MOTION_LETTERS) available.add(letter);
+  }
   const prompts = lesson.kind === 'smart' ? reviewLetters(available, stats, completed)
     : lesson.kind === 'words' ? lesson.words.filter(word => [...word].every(letter => available.has(letter)))
     : lesson.letters.filter(letter => available.has(letter));
