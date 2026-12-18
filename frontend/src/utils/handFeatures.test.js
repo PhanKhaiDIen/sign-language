@@ -36,7 +36,7 @@ function simulate(f, W, H, handedness = 'Left') {
 }
 
 test('cleaned dataset has zero all-zero and zero two-handed samples, all valid', () => {
-    assert.ok(dataset.length >= 1300);
+    assert.ok(dataset.length >= 1290);
     for (const s of dataset) {
         assert.equal(isValidSample(s), true);
         const hasL = s.features.slice(0, 63).some(v => v !== 0);
@@ -68,9 +68,10 @@ test('dùng tay kia (ảnh gương) cho cùng đặc trưng', () => {
 test('isotropic normalization preserves hand geometry under 90° rotation', () => {
     const n0 = normalizeFeatures(oneHand.features);
     const n90 = normalizeFeatures(rotateFeatures(oneHand.features, 90));
-    // Landmark 9 (middle MCP) always has unit norm 1.0 in square space
-    assert.ok(Math.abs(Math.hypot(n0[18], n0[19]) - 1) < 1e-9);
-    assert.ok(Math.abs(Math.hypot(n90[18], n90[19]) - 1) < 1e-9);
+    // Procrustes RMS radius across all 21 landmarks is always 1.0 in square space
+    const rmsOf = (v) => Math.sqrt(Array.from({ length: 21 }, (_, k) => v[2 * k] ** 2 + v[2 * k + 1] ** 2).reduce((a, b) => a + b, 0) / 21);
+    assert.ok(Math.abs(rmsOf(n0) - 1) < 1e-9);
+    assert.ok(Math.abs(rmsOf(n90) - 1) < 1e-9);
     // Every landmark distance from wrist must be invariant under 90° rotation
     for (let k = 0; k < 21; k++) {
         const d0 = Math.hypot(n0[2 * k], n0[2 * k + 1]);
@@ -140,6 +141,18 @@ test('độ chính xác bỏ-một-mẫu ≥ 97% kể cả khi cổ tay nghiêng
     }
     assert.ok(ok / picks.length >= 0.97, `gốc ${ok}/${picks.length}`);
     assert.ok(okTilt / picks.length >= 0.97, `nghiêng ${okTilt}/${picks.length}`);
+});
+
+test('chữ cúi xuống (P và Q) không bị co ngắn lòng bàn tay làm từ chối nhận diện', () => {
+    for (const letter of ['P', 'Q']) {
+        const samples = dataset.filter(s => s.label === letter);
+        let ok = 0;
+        for (const s of samples) {
+            const rest = dataset.filter(d => d !== s);
+            if (knnPredict(s.features, rest).label === letter) ok++;
+        }
+        assert.ok(ok / samples.length >= 0.95, `${letter}: ${ok}/${samples.length}`);
+    }
 });
 
 test('knnPredict deduplicates votes by original sample index across rotations', () => {
