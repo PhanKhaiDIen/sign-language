@@ -14,9 +14,9 @@
 </p>
 
 <p>
-  <a href="https://fingsp3ll.vercel.app"><img src="https://img.shields.io/badge/▶%20Try%20it%20live-fingsp3ll.vercel.app-0D7F70?style=for-the-badge" alt="Try it live" /></a>
+  <a href="https://fingsp3ll.vercel.app"><img src="https://img.shields.io/badge/Try%20it%20live-fingsp3ll.vercel.app-0D7F70?style=for-the-badge&logo=vercel&logoColor=white" alt="Try it live" /></a>
   &nbsp;
-  <a href="docs/demo/fingspell-demo.mp4"><img src="https://img.shields.io/badge/🎬%20Watch-1--minute%20tour-18181B?style=for-the-badge" alt="Watch the tour" /></a>
+  <a href="https://fingsp3ll.vercel.app/demo/fingspell-demo.mp4"><img src="https://img.shields.io/badge/Watch-1--minute%20tour-18181B?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the 1-minute tour" /></a>
 </p>
 
 <p>
@@ -357,7 +357,7 @@ UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
 │       ├── services/              # REST client · offline mock API
 │       └── i18n/                  # English / Vietnamese
 │
-└── docs/                          # demo GIFs, video and screenshots
+└── docs/                          # demo GIFs and screenshots
 ```
 
 ---
