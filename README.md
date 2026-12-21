@@ -1,270 +1,288 @@
 <div align="center">
 
-<img src="frontend/public/images/logo-mark.png" alt="FingSpell logo" width="88" />
+<a href="https://fingsp3ll.vercel.app">
+  <img src="frontend/public/images/logo-mark.png" alt="FingSpell" width="96" />
+</a>
 
-# FingSpell
+<h1>FingSpell</h1>
 
-**Learn the ASL fingerspelling alphabet with your webcam, right in the browser.**
+<h3>Learn the ASL fingerspelling alphabet with nothing but your webcam.</h3>
 
-Real-time hand recognition · Duolingo-style learning path · Finger-by-finger coaching · AI tutor
+<p>
+  Real-time hand recognition in the browser · a Duolingo-style learning path ·<br/>
+  finger-by-finger coaching · an AI tutor · all 26 letters, including the motion letters J and Z
+</p>
 
-[![Live demo](https://img.shields.io/badge/Live%20demo-fingsp3ll.vercel.app-0D7F70?style=for-the-badge)](https://fingsp3ll.vercel.app)
+<p>
+  <a href="https://fingsp3ll.vercel.app"><img src="https://img.shields.io/badge/▶%20Try%20it%20live-fingsp3ll.vercel.app-0D7F70?style=for-the-badge" alt="Try it live" /></a>
+  &nbsp;
+  <a href="docs/demo/fingspell-demo.mp4"><img src="https://img.shields.io/badge/🎬%20Watch-1--minute%20tour-18181B?style=for-the-badge" alt="Watch the tour" /></a>
+</p>
 
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-Express%205-339933?logo=node.js&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-TiDB%20Cloud-4479A1?logo=mysql&logoColor=white)
-![MediaPipe](https://img.shields.io/badge/MediaPipe-Hands-0097A7?logo=google&logoColor=white)
-![Gemini](https://img.shields.io/badge/Google-Gemini-8E75B2?logo=googlegemini&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-82%20passing-2EA44F)
+<p>
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white" alt="Express 5" />
+  <img src="https://img.shields.io/badge/MySQL-TiDB%20Cloud-4479A1?logo=mysql&logoColor=white" alt="MySQL / TiDB" />
+  <img src="https://img.shields.io/badge/MediaPipe-Hands-0097A7?logo=google&logoColor=white" alt="MediaPipe Hands" />
+  <img src="https://img.shields.io/badge/Gemini-AI%20tutor-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini" />
+  <img src="https://img.shields.io/badge/tests-82%20passing-2EA44F" alt="82 tests passing" />
+</p>
 
-<br />
-
-<img src="docs/screenshots/home.png" alt="FingSpell home page" width="100%" />
+<img src="docs/demo/tour.gif" alt="FingSpell home page tour" width="100%" />
 
 </div>
 
----
+<br/>
 
-## Table of contents
-
-- [About](#about)
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [How recognition works](#how-recognition-works)
-- [Architecture](#architecture)
-- [Tech stack](#tech-stack)
-- [Project structure](#project-structure)
-- [Getting started](#getting-started)
-- [Environment variables](#environment-variables)
-- [API reference](#api-reference)
-- [Database](#database)
-- [Testing](#testing)
-- [Deployment](#deployment)
-- [Security](#security)
-- [Roadmap](#roadmap)
-- [Author](#author)
-
----
-
-## About
-
-FingSpell helps beginners learn the **26 letters of the American Sign Language (ASL) fingerspelling alphabet**. You hold up your hand, the webcam watches, and the app tells you which letter it sees: in real time, with no install and no special hardware.
-
-All hand recognition runs **on your device**. The video never leaves the browser; only results such as "target A, recognized A, correct" are saved to your account.
-
-On top of recognition sits a complete learning loop: lessons that unlock one by one, XP and levels, daily streaks, badges, a weekly leaderboard, smart review of weak letters, spoken hints, and an AI coach you can ask anything about fingerspelling.
-
-> **Status:** live and in active development. All 26 letters are recognized, including the motion letters **J** and **Z**.
-
----
-
-## Features
-
-### ✋ Recognition
-| | |
-|---|---|
-| **Real-time letter recognition** | MediaPipe Hands finds 21 landmarks per hand; a custom k-nearest-neighbours classifier compares your pose with a dataset of ~1,300 labelled samples. |
-| **Motion letters J and Z** | A dedicated tracker follows the pinky (J) or index fingertip (Z), resamples the path and matches it against stroke templates, with a glowing trail drawn on the camera view. |
-| **Finger-by-finger coaching** | When your pose is not yet right, the fingers that are off are **highlighted in red** with a hint such as *"Curl your index finger"* or *"Straighten your thumb"*. |
-| **Left- or right-handed** | Switch your dominant hand in one click; features are mirrored so both hands are recognized. |
-| **Works on phones** | Portrait cameras and 4:3 webcams are normalized to the same coordinate space as the training data. |
-| **Clear camera errors** | Separate guidance for "permission denied", "no camera", "camera busy in another app" and "insecure (http) page". |
-
-### 📚 Learning
-| | |
-|---|---|
-| **Learning path** | 5 units (A–E, F–J, K–O, P–T, U–Z), each with *Sign letters*, *Review* and *Spell words* lessons that unlock in order. |
-| **Stars** | Every lesson is graded 0–3 stars by accuracy (≥ 60 / 80 / 95 %). |
-| **Practice mode** | Free practice on any letter: hold the sign until the letter "fills with ink", then the card flies to the *correct* or *missed* pile. |
-| **Smart review** | Picks the letters you miss most and have not practiced for the longest time (a simple spaced-repetition score). |
-| **Guide** | Full ASL alphabet chart, camera set-up tips and how to make each handshape. |
-| **Coach (AI tutor)** | A chat panel powered by Google Gemini that knows your weak letters and answers in English or Vietnamese. |
-| **Voice** | Optional spoken prompts and praise via the Web Speech API, plus a daily practice reminder. |
-
-### 🏆 Gamification
-| | |
-|---|---|
-| **XP and levels** | +10 XP per correct sign, 20 + 10 × stars per lesson. Level = ⌊√(XP / 50)⌋ + 1. |
-| **Daily goal** | Choose 20, 50 or 100 XP a day; progress is shown in the navigation bar. |
-| **Streaks** | Counted in Vietnam time (UTC+7), with your best streak kept. |
-| **Badges** | First correct sign, 3- and 7-day streaks, 100 and 500 XP, three-star lesson, complete alphabet. |
-| **Weekly leaderboard** | Top 20 learners by XP since Monday. |
-
-### 🎨 Experience
-- **Light and dark themes**, remembered per browser and applied before first paint (no flash).
-- **English / Vietnamese** interface.
-- **Accessible**: keyboard navigation, screen-reader announcements for results, *Skip to content* link, `prefers-reduced-motion` respected.
-- **Mock mode**: run the whole app without a backend; data lives in `localStorage`.
-
----
-
-## Screenshots
+## ✨ At a glance
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/learn.png" alt="Learning path" /><p align="center"><b>Learning path</b> with up-next lesson, daily goal and letters learned</p></td>
-    <td width="50%"><img src="docs/screenshots/coach-dark.png" alt="Coach in dark mode" /><p align="center"><b>Coach</b> AI tutor, shown in dark mode</p></td>
+    <td align="center" width="33%">
+      <h3>🖐️</h3>
+      <b>Sees your hand</b><br/>
+      <sub>21 hand landmarks per frame, classified on-device in under a millisecond. Your video never leaves the browser.</sub>
+    </td>
+    <td align="center" width="33%">
+      <h3>🎯</h3>
+      <b>Tells you what to fix</b><br/>
+      <sub>Wrong fingers glow red with a hint like <i>"Curl your index finger"</i>, not just "try again".</sub>
+    </td>
+    <td align="center" width="33%">
+      <h3>🏆</h3>
+      <b>Keeps you coming back</b><br/>
+      <sub>Lessons, stars, XP, levels, streaks, badges and a weekly leaderboard.</sub>
+    </td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/guide.png" alt="Guide" /><p align="center"><b>Guide</b>: the full ASL alphabet and practice tips</p></td>
-    <td width="50%"><img src="docs/screenshots/progress.png" alt="Progress" /><p align="center"><b>Progress</b>: badges, weekly leaderboard, voice settings</p></td>
+    <td align="center">
+      <h3>✍️</h3>
+      <b>All 26 letters</b><br/>
+      <sub>Static handshapes plus J and Z, tracked live from your fingertip's path.</sub>
+    </td>
+    <td align="center">
+      <h3>💬</h3>
+      <b>Ask the Coach</b><br/>
+      <sub>An AI tutor that knows your weak letters and replies in English or Vietnamese.</sub>
+    </td>
+    <td align="center">
+      <h3>🌗</h3>
+      <b>Made with care</b><br/>
+      <sub>Light and dark themes, two languages, voice prompts, keyboard and screen-reader friendly.</sub>
+    </td>
   </tr>
 </table>
 
 ---
 
-## How recognition works
+## 🎬 Demo
 
-```mermaid
-flowchart LR
-    A[Webcam frame] --> B[MediaPipe Hands<br/>21 landmarks / hand]
-    B --> C[Feature vector<br/>126 numbers, wrist-relative]
-    C --> D[Normalize<br/>aspect ratio · scale · mirror]
-    D --> E{k-NN, k = 4<br/>vs. dataset}
-    E -->|distance ≤ threshold| F[Letter]
-    E -->|too far| G[Not sure]
-    B --> H[Motion tracker<br/>fingertip path]
-    H -->|matches J / Z stroke| F
-    F --> I[Hold ~1 s to confirm]
-    D --> J[Finger coach<br/>compare each finger with<br/>the target letter]
-    J --> K[Red finger overlay + hint]
-```
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/demo/learn.gif" alt="Learning path" />
+      <p align="center"><b>Learning path</b><br/><sub>Lessons unlock one by one; the side panel shows what's next, today's goal and letters learned.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/demo/coach.gif" alt="Coach AI tutor" />
+      <p align="center"><b>Coach</b><br/><sub>Ask anything about fingerspelling and get a short, focused answer.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/demo/theme.gif" alt="Dark mode and Vietnamese" />
+      <p align="center"><b>Dark mode · Tiếng Việt</b><br/><sub>One click to switch theme or language; both are remembered.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/demo/signup.gif" alt="Sign up and daily goal" />
+      <p align="center"><b>Sign up in seconds</b><br/><sub>Create an account, pick a daily XP goal, start learning.</sub></p>
+    </td>
+  </tr>
+</table>
 
-1. **Landmarks.** MediaPipe Hands (WebAssembly, loaded lazily from a CDN only on camera pages) returns 21 `(x, y, z)` points per hand on every video frame.
-2. **Features.** Points are taken relative to the wrist, giving a 126-number vector (2 hands × 21 points × 3).
-3. **Normalization.** The vector is corrected for the camera's aspect ratio (so phones match the 16:9 training data), scaled by the hand's RMS radius (Procrustes-style, so distance to the camera doesn't matter), and the left hand is mirrored onto the right.
-4. **Classification.** A k-nearest-neighbours vote (k = 4) over the dataset, augmented with copies rotated ±10° and ±20° to tolerate wrist tilt. If even the nearest sample is too far away, the app answers *"not sure"* instead of guessing. The threshold comes from the dataset's own distance distribution, not from guesswork.
-5. **Confirmation.** A letter only counts after it is held steadily for about a second, and the same letter cannot be scored twice without changing pose.
-6. **Motion letters.** J and Z are recognized from the fingertip trajectory: once the handshape matches, the path is resampled to 24 points, normalized and compared with hook (J) and zig-zag (Z) templates.
-7. **Finger coaching.** The pose is compared with the nearest sample *of the target letter*. Each finger's deviation is measured against a per-finger tolerance learned from the dataset, smoothed over frames (EMA + hysteresis) so the overlay doesn't flicker.
+> 🎥 **Camera recognition** has to be seen with a real webcam, so it isn't in these recordings. [Open the live app](https://fingsp3ll.vercel.app/predictor) and try it: no account needed.
 
-**Why k-NN and not a neural network?** The dataset is small, k-NN needs no training (new samples work immediately), it runs in well under a millisecond per frame in the browser, and it is explainable: knowing *which* sample is closest is exactly what makes finger-level feedback possible.
+<details>
+<summary><b>📸 More screenshots</b></summary>
+<br/>
+
+| Learning path | Guide | Progress |
+|:-:|:-:|:-:|
+| <img src="docs/screenshots/learn.png" alt="Learning path" /> | <img src="docs/screenshots/guide.png" alt="Guide" /> | <img src="docs/screenshots/progress.png" alt="Progress" /> |
+
+</details>
 
 ---
 
-## Architecture
+## 🧭 Table of contents
+
+[How it works](#-how-recognition-works) · [Features](#-features) · [Architecture](#-architecture) · [Tech stack](#-tech-stack) · [Quick start](#-quick-start) · [Project structure](#-project-structure) · [API](#-api-reference) · [Database](#-database) · [Testing](#-testing) · [Deployment](#-deployment) · [Security](#-security) · [Roadmap](#-roadmap)
+
+---
+
+## 🧠 How recognition works
+
+```mermaid
+flowchart LR
+    A[📷 Webcam frame] --> B[MediaPipe Hands<br/>21 landmarks / hand]
+    B --> C[Feature vector<br/>126 numbers, wrist-relative]
+    C --> D[Normalize<br/>aspect ratio · scale · mirror]
+    D --> E{k-NN · k = 4}
+    E -->|close enough| F[✅ Letter]
+    E -->|too far| G[🤔 Not sure]
+    B --> H[Motion tracker<br/>fingertip path]
+    H -->|J / Z stroke| F
+    F --> I[Hold ~1 s to confirm]
+    D --> J[Finger coach]
+    J --> K[🔴 Red finger + hint]
+```
+
+| Step | What happens | Why it matters |
+|---|---|---|
+| **1 · Landmarks** | MediaPipe Hands (WebAssembly, lazy-loaded only on camera pages) returns 21 `(x, y, z)` points per hand. | Heavy model work runs locally, free and private. |
+| **2 · Features** | Points become relative to the wrist: a 126-number vector (2 hands × 21 × 3). | Hand position in the frame no longer matters. |
+| **3 · Normalize** | Corrected for camera aspect ratio, scaled by the hand's RMS radius (Procrustes-style), left hand mirrored. | Phones, laptops, near or far, left- or right-handed: same result. |
+| **4 · Classify** | k-nearest-neighbours vote over ~1,300 samples, augmented with ±10° / ±20° rotations. A data-driven distance threshold rejects unclear poses. | Says *"not sure"* instead of guessing wrong. |
+| **5 · Confirm** | A letter counts only after being held steadily for about a second. | No accidental scores while moving between letters. |
+| **6 · Motion** | For J and Z, the fingertip path is resampled to 24 points and matched to hook and zig-zag templates. | Completes the alphabet: 26 / 26. |
+| **7 · Coach** | Your pose is compared with the nearest sample *of the target letter*, finger by finger, against tolerances learned from the data, smoothed with EMA and hysteresis. | Specific, flicker-free feedback. |
+
+> **Why k-NN and not a neural network?** The dataset is small, k-NN needs no training (new samples work instantly), runs in well under 1 ms per frame, and is **explainable**: knowing which sample is closest is exactly what makes finger-level feedback possible.
+
+---
+
+## 🚀 Features
+
+<details open>
+<summary><b>✋ Recognition</b></summary>
+
+- **Real-time recognition** of the 24 static letters with a custom k-NN classifier.
+- **Motion letters J and Z**, tracked from the fingertip trajectory with a glowing trail on screen.
+- **Finger-by-finger coaching**: the fingers that are off are highlighted in red, with *curl / straighten / adjust* hints.
+- **Left- or right-handed** mode in one click.
+- **Works on phones**: portrait and 4:3 cameras are mapped to the 16:9 space of the training data.
+- **Helpful camera errors** for permission denied, no camera, camera busy in another app, and insecure (http) pages.
+</details>
+
+<details open>
+<summary><b>📚 Learning</b></summary>
+
+- **Learning path**: 5 units (A–E … U–Z), each with *Sign letters*, *Review* and *Spell words* lessons that unlock in order.
+- **Stars** per lesson: ≥ 60 / 80 / 95 % accuracy for 1 / 2 / 3 stars.
+- **Practice mode**: hold the sign until the letter fills with ink; the card flies to the *correct* or *missed* pile.
+- **Smart review**: prioritizes letters you miss most and haven't practiced for longest (a spaced-repetition score).
+- **Guide**: full ASL chart, camera set-up tips and how each handshape is made.
+- **Coach**: AI tutor powered by Google Gemini, aware of your weak letters.
+- **Voice**: spoken prompts and praise (Web Speech API) and a daily reminder.
+</details>
+
+<details open>
+<summary><b>🏆 Gamification</b></summary>
+
+| Mechanic | Rule |
+|---|---|
+| XP | +10 per correct sign · 20 + 10 × stars per lesson · capped at 500 / day |
+| Level | ⌊√(XP / 50)⌋ + 1 |
+| Daily goal | 20, 50 or 100 XP, with a progress bar in the navigation |
+| Streak | Consecutive days in Vietnam time (UTC+7), best streak kept |
+| Badges | First sign · 3- and 7-day streak · 100 and 500 XP · three-star lesson · complete alphabet |
+| Leaderboard | Weekly top 20, resets every Monday |
+</details>
+
+<details open>
+<summary><b>🎨 Experience</b></summary>
+
+- Light and dark themes, applied before first paint (no flash).
+- English / Vietnamese interface.
+- Accessible: keyboard navigation, live regions for results, *Skip to content*, `prefers-reduced-motion`.
+- **Mock mode**: the whole app runs without a backend for demos and UI work.
+</details>
+
+---
+
+## 🏗️ Architecture
 
 ```mermaid
 flowchart TB
-    subgraph Browser["Browser · Vercel"]
+    subgraph Browser["🌐 Browser · Vercel"]
         UI[React 19 SPA]
         ML[MediaPipe + k-NN<br/>runs locally]
         UI --- ML
     end
-    subgraph Server["Backend · Render"]
+    subgraph Server["⚙️ Backend · Render"]
         API[Express 5 REST API]
-        MW[JWT auth · rate limiting · CORS]
-        SVC[Gamification service<br/>transactions]
+        MW[JWT · rate limiting · CORS]
+        SVC[Gamification service<br/>DB transactions]
         API --> MW --> SVC
     end
-    DB[(TiDB Cloud<br/>MySQL-compatible)]
-    LLM[Google Gemini API]
+    DB[(🗄️ TiDB Cloud<br/>MySQL-compatible)]
+    LLM[✨ Google Gemini]
 
-    UI -- "HTTPS + JWT<br/>results only, never video" --> API
+    UI -- "HTTPS + JWT · results only, never video" --> API
     SVC --> DB
     API -- "server-side key" --> LLM
 ```
 
-- **Client-side AI**: private (video stays local), free to host (no GPU server), and fast (no network round trip per frame).
-- **Stateless backend**: JWT authentication, so the API can scale horizontally.
-- **The backend owns the rules**: XP, streaks, badges and lesson unlocks are computed server-side inside database transactions.
-- **The AI key never reaches the browser**: the backend proxies Coach requests to Gemini.
+- **AI on the client**: private, free to host (no GPU server), no network delay per frame.
+- **Stateless API**: JWT auth, so it scales horizontally.
+- **Server owns the rules**: XP, streaks, badges and unlocks are computed in database transactions.
+- **Secrets stay on the server**: the backend proxies Coach requests to Gemini.
 
 ---
 
-## Tech stack
+## 🧰 Tech stack
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | React 19, React Router 7, Vite 8, plain CSS with design tokens, GSAP and View Transitions for motion, Lucide icons, Inter font |
-| **Computer vision** | MediaPipe Hands (WASM), custom k-NN classifier, motion-path matcher for J/Z |
-| **Backend** | Node.js, Express 5, `jsonwebtoken`, `bcrypt`, `mysql2` |
+| **Frontend** | React 19 · React Router 7 · Vite 8 · CSS design tokens · GSAP · View Transitions · Lucide icons |
+| **Computer vision** | MediaPipe Hands (WASM) · custom k-NN · trajectory matcher for J/Z |
+| **Backend** | Node.js · Express 5 · jsonwebtoken · bcrypt · mysql2 |
 | **Database** | MySQL 8 / TiDB Cloud Serverless |
-| **AI** | Google Gemini (`gemini-flash-lite-latest`) via REST |
-| **Browser APIs** | `getUserMedia`, `requestVideoFrameCallback`, Canvas 2D, Web Speech API, `localStorage` |
-| **Quality** | `node:test` (82 tests), ESLint 10 with `react-hooks` rules |
-| **Hosting** | Vercel (frontend), Render (backend), TiDB Cloud (database) |
+| **AI** | Google Gemini (`gemini-flash-lite-latest`) |
+| **Browser APIs** | getUserMedia · requestVideoFrameCallback · Canvas 2D · Web Speech · localStorage |
+| **Quality** | node:test (82 tests) · ESLint 10 + react-hooks |
+| **Hosting** | Vercel · Render · TiDB Cloud |
 
 ---
 
-## Project structure
+## ⚡ Quick start
 
-```
-.
-├── backend/
-│   ├── server.js                 # App entry: CORS, JSON, routes, error handler, /api/health
-│   ├── config/                   # DB pool (SSL), JWT validation, transaction helper
-│   ├── middleware/               # verifyToken, requireAdmin, rateLimit
-│   ├── routes/                   # auth, training, practice, gamification, chat
-│   ├── controllers/              # request handlers
-│   ├── services/
-│   │   ├── gamification.js       # XP, streaks, badges, lessons, leaderboard (DB)
-│   │   ├── gamificationRules.js  # pure rule functions, unit tested
-│   │   └── coach.js              # chat validation + Gemini prompt building
-│   ├── schema.sql                # full schema
-│   ├── migrations/               # incremental SQL migrations
-│   └── scripts/                  # TiDB setup and data migration
-│
-├── frontend/
-│   ├── public/data/sign_alphabet_dataset.json   # labelled hand samples
-│   └── src/
-│       ├── pages/                # Home, Learn, Lesson, Practice, Progress, Goal, Guide, Auth
-│       ├── components/           # Navbar, Coach, camera tray, recognizer, hand shapes…
-│       ├── context/              # Auth, Gamification, Voice, HandPreference
-│       ├── hooks/                # useHandTracking, useFingerCoach, useIdleNudge
-│       ├── utils/
-│       │   ├── handFeatures.js       # feature extraction, normalization, k-NN
-│       │   ├── motionRecognizer.js   # J / Z trajectory recognition
-│       │   ├── fingerCoach.js        # per-finger feedback
-│       │   ├── curriculum.js         # units, lessons, smart review
-│       │   └── voice.js              # speech synthesis helpers
-│       ├── services/             # api.js (REST client), mockApi.js (offline mode)
-│       ├── i18n/                 # English / Vietnamese strings
-│       └── motion/               # GSAP helpers
-│
-└── docs/screenshots/             # images used in this README
-```
-
----
-
-## Getting started
-
-### Prerequisites
-- **Node.js 20+** (developed on Node 24)
-- **MySQL 8** locally, or a free **TiDB Cloud** cluster (not needed for mock mode)
-- A webcam
-
-### Option A: try the frontend only (no backend, no database)
+### Option A: frontend only, in 30 seconds (no backend, no database)
 
 ```bash
 git clone https://github.com/PhanKhaiDIen/sign-language.git
 cd sign-language/frontend
 npm install
-npm run dev:mock
+npm run dev:mock        # → http://localhost:5173
 ```
 
-Open <http://localhost:5173>. Accounts and progress are stored in your browser. To test on a phone on the same Wi-Fi, run `npm run dev:phone` and open the HTTPS address it prints (camera access requires HTTPS).
+Accounts and progress live in your browser. Testing on a phone? `npm run dev:phone` serves over HTTPS on your LAN (cameras require HTTPS).
 
 ### Option B: full stack
+
+<details>
+<summary><b>Show steps</b></summary>
+<br/>
+
+**Prerequisites:** Node.js 20+, MySQL 8 (or a free TiDB Cloud cluster), a webcam.
 
 **1. Database**: create the tables and load the bundled recognition dataset (safe to re-run)
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE sign_language"
 cd backend && npm install
-# db.env contains DST_HOST, DST_PORT, DST_USER, DST_PASSWORD, DST_DB (keep it out of git)
+# db.env holds DST_HOST, DST_PORT, DST_USER, DST_PASSWORD, DST_DB (git-ignored)
 node scripts/setup-tidb.js db.env
 ```
 
-> The recognizer downloads its samples from the API, so this step is required: with an empty `training_samples` table the camera cannot recognize any letter.
+> The recognizer downloads its samples from the API: with an empty `training_samples` table, no letter can be recognized.
 
 **2. Backend**
 
 ```bash
-# still inside backend/
-cp .env.example .env      # then fill in the values (see below)
-npm run dev               # http://localhost:5000/api/health
+cp .env.example .env    # fill in the values below
+npm run dev             # → http://localhost:5000/api/health
 ```
 
 **3. Frontend**
@@ -273,66 +291,109 @@ npm run dev               # http://localhost:5000/api/health
 cd ../frontend
 echo "VITE_API_URL=http://localhost:5000/api" > .env.local
 npm install
-npm run dev               # http://localhost:5173
+npm run dev             # → http://localhost:5173
 ```
 
-**4. (Optional) Make yourself admin**, to record new training samples at `/canvas`:
+**4. Optional: become admin** to record new samples at `/canvas`
 
 ```sql
 UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
 ```
+</details>
 
----
+<details>
+<summary><b>Environment variables</b></summary>
+<br/>
 
-## Environment variables
-
-### Backend (`backend/.env`)
+**Backend (`backend/.env`)**
 
 | Variable | Required | Description |
-|---|---|---|
-| `JWT_SECRET` | ✅ | Long random string (≥ 32 characters). The server refuses to start with the example value. |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | ✅ | MySQL / TiDB connection. |
-| `DB_SSL` | | `true` for cloud databases. |
-| `DB_SSL_CA` | | Path to a CA file, or `system` for TiDB Cloud's public certificate. |
-| `CORS_ORIGIN` | prod | Comma-separated list of allowed frontend origins. Unset means localhost only. |
-| `TRUST_PROXY` | prod | Set to `1` behind a reverse proxy (Render, Nginx) so rate limits use the real client IP. |
-| `GEMINI_API_KEY` | | Enables the Coach. Free key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). |
-| `GEMINI_MODEL` | | Defaults to `gemini-flash-lite-latest`. |
-| `NODE_ENV` | prod | `production` enables strict checks. |
-| `PORT` | | Defaults to `5000`. |
+|---|:-:|---|
+| `JWT_SECRET` | ✅ | ≥ 32 random characters; the example value is rejected |
+| `DB_HOST` `DB_PORT` `DB_USER` `DB_PASSWORD` `DB_NAME` | ✅ | MySQL / TiDB connection |
+| `DB_SSL` | | `true` for cloud databases |
+| `DB_SSL_CA` | | CA file path, or `system` for TiDB Cloud |
+| `CORS_ORIGIN` | prod | Allowed frontend origins, comma-separated |
+| `TRUST_PROXY` | prod | `1` behind Render / Nginx so rate limits see real IPs |
+| `GEMINI_API_KEY` | | Enables the Coach ([free key](https://aistudio.google.com/apikey)) |
+| `GEMINI_MODEL` | | Default `gemini-flash-lite-latest` |
+| `NODE_ENV` | prod | `production` turns on strict checks |
+| `PORT` | | Default `5000` |
 
-### Frontend
+**Frontend**
 
 | Variable | Description |
 |---|---|
-| `VITE_API_URL` | Backend base URL, e.g. `https://your-api.onrender.com/api`. Baked in at **build** time. |
-| `VITE_USE_MOCK` | `true` to run without a backend (set automatically by `npm run dev:mock`). |
+| `VITE_API_URL` | Backend base URL, baked in at **build** time |
+| `VITE_USE_MOCK` | `true` to run without a backend (set by `npm run dev:mock`) |
+</details>
 
 ---
 
-## API reference
+## 📁 Project structure
 
-Base URL: `/api`. Authenticated routes expect `Authorization: Bearer <token>`.
+```
+.
+├── backend/
+│   ├── server.js                  # entry: CORS, JSON, routes, error handler, /api/health
+│   ├── config/                    # DB pool (SSL), JWT validation, transaction helper
+│   ├── middleware/                # verifyToken · requireAdmin · rateLimit
+│   ├── routes/ · controllers/     # REST endpoints
+│   ├── services/
+│   │   ├── gamification.js        # XP, streaks, badges, lessons, leaderboard
+│   │   ├── gamificationRules.js   # pure, unit-tested rules
+│   │   └── coach.js               # chat validation + Gemini prompt
+│   ├── schema.sql · migrations/   # database schema
+│   └── scripts/                   # TiDB setup and data migration
+│
+├── frontend/
+│   ├── public/data/               # labelled hand samples (JSON)
+│   └── src/
+│       ├── pages/                 # Home · Learn · Lesson · Practice · Progress · Goal · Guide · Auth
+│       ├── components/            # Navbar · Coach · camera tray · recognizer · hand shapes
+│       ├── context/               # Auth · Gamification · Voice · HandPreference
+│       ├── hooks/                 # useHandTracking · useFingerCoach · useIdleNudge
+│       ├── utils/                 # handFeatures (k-NN) · motionRecognizer · fingerCoach · curriculum · voice
+│       ├── services/              # REST client · offline mock API
+│       └── i18n/                  # English / Vietnamese
+│
+└── docs/                          # demo GIFs, video and screenshots
+```
+
+---
+
+## 🔌 API reference
+
+<details>
+<summary><b>13 endpoints</b> (base <code>/api</code>, auth via <code>Authorization: Bearer &lt;token&gt;</code>)</summary>
+<br/>
 
 | Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| `POST` | `/auth/register` | rate-limited | Create an account |
-| `POST` | `/auth/login` | rate-limited | Log in, returns a JWT (valid 7 days) |
-| `GET` | `/training-samples` | public | Download the recognition dataset |
-| `POST` | `/training-samples/bulk` | admin | Upload samples (`?replace=true` to overwrite) |
-| `DELETE` | `/training-samples` | admin | Clear the dataset |
-| `POST` | `/practice/results` | user | Save one attempt and award XP |
-| `GET` | `/practice/stats` | user | Per-letter accuracy |
-| `GET` | `/me/summary` | user | XP, level, streak, daily goal, lessons, badges |
-| `PATCH` | `/me/settings` | user | Change the daily goal |
-| `POST` | `/lessons/:lessonId/complete` | user | Finish a lesson and receive stars |
-| `GET` | `/leaderboard/weekly` | public | Weekly top 20 |
-| `POST` | `/chat` | user | Ask the Coach |
-| `GET` | `/health` | public | Server and database status |
+|---|---|:-:|---|
+| `POST` | `/auth/register` | 🚦 | Create an account |
+| `POST` | `/auth/login` | 🚦 | Log in, returns a JWT (7 days) |
+| `GET` | `/training-samples` | | Recognition dataset |
+| `POST` | `/training-samples/bulk` | 🛡️ | Upload samples (`?replace=true` to overwrite) |
+| `DELETE` | `/training-samples` | 🛡️ | Clear the dataset |
+| `POST` | `/practice/results` | 🔒 | Save an attempt, award XP |
+| `GET` | `/practice/stats` | 🔒 | Per-letter accuracy |
+| `GET` | `/me/summary` | 🔒 | XP, level, streak, goal, lessons, badges |
+| `PATCH` | `/me/settings` | 🔒 | Change the daily goal |
+| `POST` | `/lessons/:lessonId/complete` | 🔒 | Finish a lesson, get stars |
+| `GET` | `/leaderboard/weekly` | | Weekly top 20 |
+| `POST` | `/chat` | 🔒 | Ask the Coach |
+| `GET` | `/health` | | Server and database status |
+
+🚦 rate-limited · 🔒 signed-in user · 🛡️ admin
+</details>
 
 ---
 
-## Database
+## 🗄️ Database
+
+<details>
+<summary><b>Schema diagram</b></summary>
+<br/>
 
 ```mermaid
 erDiagram
@@ -389,11 +450,12 @@ erDiagram
     }
 ```
 
-`xp_events` is an append-only log: today's XP, the weekly leaderboard and the daily cap are all computed from it. Every write that changes XP runs inside a single transaction.
+`xp_events` is an append-only log: today's XP, the weekly leaderboard and the daily cap are all derived from it. Every XP change runs in a single transaction.
+</details>
 
 ---
 
-## Testing
+## 🧪 Testing
 
 ```bash
 cd frontend && npm test && npm run lint && npm run build
@@ -401,52 +463,57 @@ cd backend  && npm test
 ```
 
 | Suite | Tests | Covers |
-|---|---|---|
-| Frontend | 53 | feature normalization across camera shapes, distance and rotation; k-NN; J/Z motion paths; finger coaching; curriculum and unlock rules; voice selection; mock API |
-| Backend | 29 | XP, level, star and streak rules; badge logic; transactions and rollback; rate limiting; JWT secret validation; Coach input validation; server routes |
+|---|:-:|---|
+| Frontend | **53** | normalization across camera shapes, distance and rotation · k-NN · J/Z paths · finger coaching · curriculum · voice · mock API |
+| Backend | **29** | XP, level, star and streak rules · badges · transactions and rollback · rate limiting · JWT validation · Coach input · routes |
 
 ---
 
-## Deployment
+## ☁️ Deployment
 
 | Part | Service | Notes |
 |---|---|---|
-| Frontend | **Vercel** | Root `frontend/`, build `npm run build`, output `dist/`. `vercel.json` rewrites all paths to `index.html` so deep links work. Set `VITE_API_URL`, then redeploy **Production**. |
-| Backend | **Render** | Root `backend/`, start `npm start`. Set the variables above, including `CORS_ORIGIN` (your Vercel domain) and `TRUST_PROXY=1`. |
-| Database | **TiDB Cloud** | `DB_SSL=true`, `DB_SSL_CA=system`. `backend/scripts/setup-tidb.js` creates the schema and seeds the dataset. |
+| Frontend | **Vercel** | Root `frontend/` · `npm run build` → `dist/` · `vercel.json` rewrites deep links · set `VITE_API_URL` and redeploy **Production** |
+| Backend | **Render** | Root `backend/` · `npm start` · set the variables above incl. `CORS_ORIGIN` and `TRUST_PROXY=1` |
+| Database | **TiDB Cloud** | `DB_SSL=true` · `DB_SSL_CA=system` · seed with `scripts/setup-tidb.js` |
 
-> Render's free tier sleeps after 15 minutes of inactivity; the first request afterwards can take up to a minute.
-
----
-
-## Security
-
-- Passwords hashed with **bcrypt**; nothing is stored in plain text.
-- **JWT** signed with HS256; production refuses weak or example secrets.
-- **Admin rights are re-read from the database** on every admin request, so demoting a user takes effect immediately.
-- **Rate limiting** on login, registration, practice results, lesson completion and chat.
-- **Parameterized SQL** everywhere (no string concatenation).
-- **Strict CORS** allow-list.
-- **Coach hardening**: limited message count and length, app context marked as untrusted data to resist prompt injection, API key kept server-side.
-- **Privacy by design**: webcam video is processed locally and never uploaded.
-- **Anti-farming**: since scoring happens in the browser, XP is capped at 500 per day.
+> Render's free tier sleeps after 15 idle minutes; the first request afterwards can take up to a minute.
 
 ---
 
-## Roadmap
+## 🔐 Security
 
-- [ ] Vietnamese Sign Language (VSL) alphabet, including Ă, Â, Đ, Ê, Ô, Ơ, Ư
-- [ ] Two-way interpreter: fingerspelling → text → speech, and speech → hand shapes
+| | |
+|---|---|
+| 🔑 **Passwords** | bcrypt hashes, never stored in plain text |
+| 🎫 **Tokens** | HS256 JWT; production refuses weak or example secrets |
+| 🛡️ **Admin** | role re-checked in the database on every admin request |
+| 🚦 **Rate limits** | login, sign-up, results, lessons and chat |
+| 💉 **SQL** | parameterized queries everywhere |
+| 🌍 **CORS** | strict allow-list |
+| 🤖 **Coach** | bounded input, app context marked untrusted (prompt-injection resistant), key kept server-side |
+| 👁️ **Privacy** | webcam video is processed locally and never uploaded |
+| 🎮 **Fair play** | XP capped at 500 / day because scoring happens client-side |
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Real-time recognition of all 26 letters, including J and Z
+- [x] Learning path, gamification and leaderboard
+- [x] Finger-by-finger coaching
+- [x] AI Coach, voice prompts, dark mode, Vietnamese UI
+- [ ] Vietnamese Sign Language (VSL) alphabet: Ă, Â, Đ, Ê, Ô, Ơ, Ư
+- [ ] Two-way interpreter: fingerspelling ↔ text ↔ speech
 - [ ] Installable PWA with push reminders
-- [ ] Real-time multiplayer spelling duels
+- [ ] Real-time spelling duels with friends
 - [ ] Classroom mode for teachers
-- [ ] Personal calibration: learn from each user's own hand over time
-- [ ] Server-side re-scoring of landmarks to harden the leaderboard
-- [ ] End-to-end tests with Playwright
+- [ ] Personal calibration that adapts to each user's hand
+- [ ] Server-side re-scoring to harden the leaderboard
 
 ---
 
-## Acknowledgements
+## 🙏 Acknowledgements
 
 - [MediaPipe Hands](https://developers.google.com/mediapipe) by Google for hand landmark detection.
 - ASL alphabet chart from the Gérard Aflague Collection.
@@ -454,13 +521,19 @@ cd backend  && npm test
 
 ---
 
-## Author
+<div align="center">
+
+### 👋 Author
 
 **Phan Khải Điền**
 
-- GitHub: [@PhanKhaiDIen](https://github.com/PhanKhaiDIen)
-- Email: [phankhaidien252@gmail.com](mailto:phankhaidien252@gmail.com)
+[![GitHub](https://img.shields.io/badge/GitHub-PhanKhaiDIen-181717?logo=github)](https://github.com/PhanKhaiDIen)
+[![Email](https://img.shields.io/badge/Email-phankhaidien252%40gmail.com-EA4335?logo=gmail&logoColor=white)](mailto:phankhaidien252@gmail.com)
 
-<div align="center">
+<sub>If FingSpell helped you, consider giving the repo a ⭐</sub>
+
+<br/><br/>
+
 <sub>© 2026 Phan Khải Điền. All rights reserved.</sub>
+
 </div>
