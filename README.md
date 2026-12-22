@@ -42,7 +42,7 @@
     <td align="center" width="33%">
       <h3>🖐️</h3>
       <b>Sees your hand</b><br/>
-      <sub>21 hand landmarks per frame, classified on-device in under a millisecond. Your video never leaves the browser.</sub>
+      <sub>21 hand landmarks per frame, classified on-device in a couple of milliseconds. Your video never leaves the browser.</sub>
     </td>
     <td align="center" width="33%">
       <h3>🎯</h3>
@@ -148,7 +148,7 @@ flowchart LR
 | **6 · Motion** | For J and Z, the fingertip path is resampled to 24 points and matched to hook and zig-zag templates. | Completes the alphabet: 26 / 26. |
 | **7 · Coach** | Your pose is compared with the nearest sample *of the target letter*, finger by finger, against tolerances learned from the data, smoothed with EMA and hysteresis. | Specific, flicker-free feedback. |
 
-> **Why k-NN and not a neural network?** The dataset is small, k-NN needs no training (new samples work instantly), runs in well under 1 ms per frame, and is **explainable**: knowing which sample is closest is exactly what makes finger-level feedback possible.
+> **Why k-NN and not a neural network?** The dataset is small, k-NN needs no training (new samples work instantly), takes about 1.4 ms per frame (median, measured in Node.js), and is **explainable**: knowing which sample is closest is exactly what makes finger-level feedback possible.
 
 ---
 
